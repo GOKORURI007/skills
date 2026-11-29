@@ -1,0 +1,2 @@
+# Preserve shell scripts and byte-sensitive TLC fixtures on Windows checkouts.
+/packages/engineering/skills/statechart/** text=auto eol=lf

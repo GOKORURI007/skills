@@ -27,6 +27,18 @@ apm install engineering@ruri-skills --skill teach --target codex
 
 `--target` 可换成 `claude`、`opencode` 等，多个目标用逗号分隔，例如 `--target codex,claude`。支持的全局目标可加 `--global`。这些远程命令需要此次原生集合及镜像内容推送到 `master` 后才能使用。
 
+### 安装 pstack 验证技能
+
+整包安装 `engineering` 会包含五个 pstack 技能。按需安装时，使用对应的一组 `--skill` 参数。
+
+```bash
+# 应用行为验证
+apm install engineering@ruri-skills --skill create-verification-skill --skill maintain-verification-skill --target codex
+
+# 形式化验证与 TLA+ 状态图
+apm install engineering@ruri-skills --skill create-formal-verification-skill --skill maintain-formal-verification-skill --skill statechart --target codex
+```
+
 ### 单独移除技能
 
 APM 的 `--skill` 是追加选择，不用于删除。移除单个成员时，编辑使用者 `apm.yml` 中对应依赖的 `skills:` 列表，只保留需要的成员，再执行 `apm install --target codex`。全局安装编辑 `~/.apm/apm.yml`，然后执行 `apm install --global --target codex`。
@@ -62,7 +74,7 @@ apm update --target codex
 
 ## 捆绑包与成员
 
-市场仅提供 11 个分类集合，共 157 个顶层技能。每个分类通过 `<分类名称>@ruri-skills` 安装；`--skill` 使用成员名称或相对路径。
+市场仅提供 11 个分类集合，共 162 个顶层技能。每个分类通过 `<分类名称>@ruri-skills` 安装；`--skill` 使用成员名称或相对路径。
 
 | 分类组合包 | 用途 | 成员数 |
 | --- | --- | --- |
@@ -73,7 +85,7 @@ apm update --target codex
 | `presentations` | 演示与 PPT | 4 |
 | `knowledge` | 知识检索 | 1 |
 | `academic` | 学术研究与科研绘图 | 2 |
-| `engineering` | 软件工程、Git 与 agent 协作 | 29 |
+| `engineering` | 软件工程、Git 与 agent 协作 | 34 |
 | `matt-misc` | Matt Pocock · Misc | 3 |
 | `matt-experimental` | Matt Pocock · In progress | 3 |
 | `ai-research-skills` | AI 研究与工程（Orchestra Research） | 98 |
@@ -147,12 +159,16 @@ apm install academic@ruri-skills --skill scientific-figure-making --target codex
 
 ### 软件工程、Git 与 agent 协作
 
+五个 pstack 技能以 [英文独立镜像的 `942df8d` 提交](https://github.com/backnotprop/pstack/tree/942df8d2113ac7fb8197b0a648956b9e4165943a/skills) 为底稿，简体中文版由本仓库维护。
+
 | 技能名称 | 来源 |
 | --- | --- |
 | `ask-matt` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/ask-matt` |
 | `code-review` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/code-review` |
 | `codebase-design` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/codebase-design` |
 | `create-codetour` | 本仓库 |
+| `create-formal-verification-skill` | pstack · `skills/create-formal-verification-skill` |
+| `create-verification-skill` | pstack · `skills/create-verification-skill` |
 | `diagnosing-bugs` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/diagnosing-bugs` |
 | `domain-modeling` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/domain-modeling` |
 | `gh-debug-action` | 本仓库 |
@@ -164,10 +180,13 @@ apm install academic@ruri-skills --skill scientific-figure-making --target codex
 | `handoff` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/productivity/handoff` |
 | `implement` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/implement` |
 | `improve-codebase-architecture` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/improve-codebase-architecture` |
+| `maintain-formal-verification-skill` | pstack · `skills/maintain-formal-verification-skill` |
+| `maintain-verification-skill` | pstack · `skills/maintain-verification-skill` |
 | `prototype` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/prototype` |
 | `research` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/research` |
 | `setup-matt-pocock-skills` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/setup-matt-pocock-skills` |
 | `setup-pre-commit` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/misc/setup-pre-commit` |
+| `statechart` | pstack · `skills/statechart` |
 | `tdd` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/tdd` |
 | `teach` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/productivity/teach` |
 | `to-questionnaire` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/productivity/to-questionnaire` |

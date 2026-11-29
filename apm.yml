@@ -83,6 +83,8 @@ marketplace:
         - code-review: 从固定点（commit、branch、tag 或 merge-base）开始，按 Standards（代码是否符合本仓库记录的编码标准？
         - codebase-design: 用于设计深模块的共享词汇。
         - create-codetour: 为指定功能生成 CodeTour `.tour` 导览文件。
+        - create-formal-verification-skill: 生成一个项目本地 skill，使用最合适的形式化验证工具，对任何语言中出错代价最高且测试最难触及的代码进行形式化验证。
+        - create-verification-skill: 生成一个项目本地验证 skill，以真实用户的方式驱动你的应用——适用于任何语言、框架或平台。
         - diagnosing-bugs: 面向棘手缺陷和性能回退的诊断循环。
         - domain-modeling: 构建并打磨项目的领域模型。
         - gh-debug-action: 用 gh 命令定位一次失败的 GitHub Action run，找到失败的 step 和 root cause。
@@ -94,10 +96,13 @@ marketplace:
         - handoff: 把当前对话压缩成交接文档，让另一个代理接手。
         - implement: 基于 spec 或 ticket 集合实现一段工作。
         - improve-codebase-architecture: 扫描代码库中的深化机会，生成可视化 HTML 报告，然后围绕你选中的候选项继续追问。
+        - maintain-formal-verification-skill: 在代码发生变化后，使项目的形式化验证重新与代码保持一致：找出触及已验证代码的提交，更新模型、驱动框架（harness）或性质以如实描述当前代码，重新运行，并说明每处失败究竟是验证漂移还是代码 bug。
+        - maintain-verification-skill: 定期巡检，保持项目的验证 skill 和功能地图真实准确：按功能并发启动只读源码分析代理、在一次实机驱动会话中逐一验证每个功能，并最多提交一个包含已验证修正的 PR。
         - prototype: 构建一次性原型来回答一个设计问题。
         - research: 对照高可信一手来源调研问题，并把发现保存为仓库中的 Markdown 文件。
         - setup-matt-pocock-skills: 为此仓库配置 engineering skills：设置其 issue tracker、triage labels 词汇与 domain docs 布局。
         - setup-pre-commit: 在当前仓库设置 Husky pre-commit hooks，集成 lint-staged (Prettier)、类型检查和测试。
+        - statechart: 对一个在状态之间迁移的系统（如产品流程、协议或服务）的 TLA+ 模型进行检验，并将其绘制为 Mermaid 状态图。
         - tdd: 测试驱动开发。
         - teach: 在这个工作区中教用户一个新技能或概念。
         - to-questionnaire: 把你无法完整回答的 decision 转成一份交给他人填写的 questionnaire。
