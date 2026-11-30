@@ -1,6 +1,6 @@
 # Storyline 工作稿格式
 
-新项目的 Proposal 主线只有一份工作稿：`<Project>/.planners/storyline.md`。它是一份普通的 `planners-doc/2` 文档，结构由 `planners-review-core` 的 `contracts/planners-doc.md` 定义；本文件只规定 Proposal 怎么把判断写进去，以及提案自己的两条校验规则。
+新项目的 Proposal 主线只有一份工作稿：`<Project>/.planners/storyline.md`。它是一份普通的 `planners-doc/2`（`deck` 模式）文档，结构由 `planners-doc-workbench` 的 `contracts/planners-doc.md` 定义；本文件只规定 Proposal 怎么把判断写进去，以及提案自己的两条校验规则。
 
 - 模板：[`templates/storyline.md`](../templates/storyline.md)
 - 真实样例：[`evals/fixtures/labbrand-storyline.md`](../evals/fixtures/labbrand-storyline.md)（朗标笔试案，5 章 10 页）
@@ -69,11 +69,11 @@ project: 朗标笔试案
 ## 4. 校验
 
 ```bash
-node proposal-co-creation/scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md"
-node proposal-co-creation/scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md" --text
+node scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md"
+node scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md" --text
 ```
 
-它先调用 `planners-review-core/scripts/validate-doc.mjs` 完成结构校验（文档头、章节 / 页 / 标题块层级、锚点、图片、空页、页末出处），再用同一个切块实现 `lib/doc-blocks.mjs` 读页与块，加上提案规则。**没有第二套解析器。**
+它先调用 `planners-doc-workbench/scripts/validate-doc.mjs --profile deck` 完成结构校验（文档头、章节 / 页 / 标题块层级、锚点、图片、空页、页末出处），再用同一个切块实现 `lib/doc-blocks.mjs` 读页与块，加上提案规则。**没有第二套解析器。**
 
 退出码：
 
@@ -119,14 +119,14 @@ JSON 回执沿用公共校验器的形状，`checked` 额外给出 `claims` 与 
 ## 5. 工作台
 
 ```bash
-node "<planners-review-core>/scripts/doc-workbench.mjs" "<Project>/.planners/storyline.md" --open
+node "<planners-doc-workbench>/scripts/doc-workbench.mjs" "<Project>/.planners/storyline.md" --open
 ```
 
-工作台按块读出文档、就地编辑、自动保存；只替换被改块的 raw，未编辑的块逐字保留。第一次打开会补写缺失锚点，这是正常落盘，不是内容改动。块级反馈与待核对的规则见 `planners-review-core/contracts/planners-doc-task.md`，Proposal 侧的启动与处理见 [工作台操作](../../references/workbench.md)。
+工作台按统一块模型读出文档（所有 `H1`–`H6` 标题与正文块均带锚点）、就地编辑、自动保存；只替换被改块的 raw，未编辑的块逐字保留。第一次打开会补写缺失锚点，这是正常落盘，不是内容改动；对外交付可经 `export --clean` 剥离工作台锚点。块级反馈与待核对的规则见 `planners-doc-workbench/contracts/planners-doc-task.md`，Proposal 侧的启动与处理见 [工作台操作](../references/workbench.md)。
 
 ## 6. 与旧 JSON 主稿的关系
 
-旧 `page-architecture.json`（2.0 / 3.0）不再是新项目入口，不迁移、不兼容改写；工作台可以只读打开它，写入口一律拒绝。
+旧 `page-architecture.json`（2.0 / 3.0）已退役，不再是新项目入口，不迁移、不兼容读取；新工作台直接拒绝打开 `.json` 文件（`doc_format`）。
 
 | 旧 JSON | 新文档 |
 |---|---|

@@ -4,6 +4,7 @@ import { runNode } from './lib/assert.mjs';
 
 const suites = [
   'co-creation/storyline-doc.mjs',
+  'co-creation/source-index.mjs',
   '../scripts/lib/planners-modules-install.test.mjs',
 ];
 for (const suite of suites) {

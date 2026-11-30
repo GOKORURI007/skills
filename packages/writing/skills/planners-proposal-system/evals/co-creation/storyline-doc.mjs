@@ -6,12 +6,12 @@ import { pathToFileURL } from 'node:url';
 import { assert, pass } from '../lib/assert.mjs';
 import { moduleScript } from '../../scripts/lib/planners-modules.mjs';
 
-// 集成分支里的 planners-review-core 还没发布：PLANNERS_REVIEW_CORE_HOME 直接指向检出目录，
+// 集成分支里的 planners-doc-workbench 还没发布：PLANNERS_DOC_WORKBENCH_HOME 直接指向检出目录，
 // 这里把它接进既有的 PLANNERS_MODULES_HOME 解析顺序；正式环境只靠 planners-modules 找模组。
-const localCore = process.env.PLANNERS_REVIEW_CORE_HOME;
-if (localCore) {
-  const modulesHome = mkdtempSync(join(tmpdir(), 'proposal-core-modules-'));
-  symlinkSync(resolve(localCore), join(modulesHome, 'planners-review-core'), 'dir');
+const localWorkbench = process.env.PLANNERS_DOC_WORKBENCH_HOME;
+if (localWorkbench) {
+  const modulesHome = mkdtempSync(join(tmpdir(), 'proposal-workbench-modules-'));
+  symlinkSync(resolve(localWorkbench), join(modulesHome, 'planners-doc-workbench'), 'dir');
   process.env.PLANNERS_MODULES_HOME = modulesHome;
   process.env.PLANNERS_NO_AUTO_INSTALL = '1';
 }
@@ -22,10 +22,10 @@ const validator = resolve(skillRoot, 'scripts/validate-storyline-doc.mjs');
 
 function coreScript(relPath) {
   try {
-    return moduleScript('planners-review-core', relPath);
+    return moduleScript('planners-doc-workbench', relPath);
   } catch (error) {
-    throw new Error(`本测试依赖含 planners-doc/2 的 planners-review-core；`
-      + `设 PLANNERS_REVIEW_CORE_HOME=<检出目录> 再跑。\n${error.message}`);
+    throw new Error(`本测试依赖含 planners-doc/2 的 planners-doc-workbench；`
+      + `设 PLANNERS_DOC_WORKBENCH_HOME=<检出目录> 再跑。\n${error.message}`);
   }
 }
 const contractValidator = coreScript('scripts/validate-doc.mjs');
@@ -151,18 +151,22 @@ try {
   await workbench.close();
 }
 
-// 6. SKILL 只描述文档形态与交互；旧 JSON 主稿只作只读兼容。
+// 6. SKILL 只描述文档形态与交互；旧 JSON 主稿已退役且新工作台不再打开。
 const skill = readFileSync(resolve(root, 'SKILL.md'), 'utf8');
 for (const needle of [
   '.planners/storyline.md',
   'templates/storyline.md',
   'validate-storyline-doc.mjs',
   'doc-workbench.mjs',
+  'doc-surface.mjs',
+  'doc-wait.mjs',
+  'export',
+  'planners-doc-workbench',
 ]) assert(skill.includes(needle), `SKILL 必须指向新入口：${needle}`);
 for (const legacy of ['content_blocks', 'suggested_form', 'contract_version', 'page_number', 'title_intent']) {
   assert(!skill.includes(legacy), `SKILL 不再描述页级 JSON 字段：${legacy}`);
 }
-assert(skill.includes('page-architecture.json') && skill.includes('只读'),
-  'SKILL 要写明旧 page-architecture.json 不再作为新项目入口、旧项目只读');
+assert(skill.includes('page-architecture.json') && skill.includes('已退役') && !skill.includes('只读'),
+  'SKILL 要写明旧 page-architecture.json 已退役、不再打开（不得再写只读打开）');
 
 pass('Storyline 文档：模板与真实样例过校验、删支撑/删主张被拒、工作台按块读出并改通、SKILL 走文档形态');

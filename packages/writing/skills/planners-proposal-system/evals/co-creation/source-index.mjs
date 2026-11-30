@@ -1,0 +1,100 @@
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { assert, jsonOutput, pass } from '../lib/assert.mjs';
+
+const root = resolve(import.meta.dirname, '../..');
+const skillPath = join(root, 'SKILL.md');
+const validator = join(root, 'scripts/validate-source-index.mjs');
+const modulesCheck = join(root, 'scripts/lib/planners-modules.mjs');
+const sha = buf => createHash('sha256').update(buf).digest('hex');
+
+// 1. SKILL.md provenance enum & Tools entry
+const skill = readFileSync(skillPath, 'utf8');
+for (const forbidden of ['derived', 'unverified']) {
+  assert(!skill.includes(forbidden), `SKILL.md 不应残留过期 provenance 取值：${forbidden}`);
+}
+for (const required of ['primary', 'secondary', 'press', 'summary', 'source-index.mjs', 'validate-source-index.mjs', 'planners-fact-check']) {
+  assert(skill.includes(required), `SKILL.md 必须包含：${required}`);
+}
+assert(!skill.includes('planners-source-index'), 'SKILL.md 不应残留过期模块名 planners-source-index');
+
+// 2. planners-modules.mjs --check must include planners-fact-check (not planners-source-index)
+const checkRes = spawnSync(process.execPath, [modulesCheck, '--check'], { encoding: 'utf8' });
+assert(checkRes.status === 0, `planners-modules.mjs --check 失败\n${checkRes.stdout}\n${checkRes.stderr}`);
+assert(checkRes.stdout.includes('✓ planners-fact-check →') && !checkRes.stdout.includes('planners-source-index'),
+  `--check 输出必须检查 planners-fact-check 且不再列 planners-source-index：\n${checkRes.stdout}`);
+
+// 3. scripts/validate-source-index.mjs exists and handles positive & negative source-index/2.1.0 cases
+assert(existsSync(validator), '缺少 scripts/validate-source-index.mjs');
+
+const temp = mkdtempSync(join(tmpdir(), 'proposal-source-index-'));
+try {
+  const sourceDoc = Buffer.from('# 行业访谈与研究\n');
+  writeFileSync(join(temp, 'interview.md'), sourceDoc);
+
+  const runValidator = (doc, expectedStatus) => {
+    const file = join(temp, 'source-index.json');
+    writeFileSync(file, JSON.stringify(doc, null, 2));
+    const r = spawnSync(process.execPath, [validator, file], { encoding: 'utf8' });
+    assert(r.status === expectedStatus,
+      `validate-source-index.mjs 退出码应为 ${expectedStatus}，实际 ${r.status}\n${r.stdout}\n${r.stderr}`);
+    return jsonOutput(r);
+  };
+
+  const makeIndex = (overrides = {}, sourceOverrides = {}) => ({
+    contract_version: 'source-index/2.1.0',
+    source_root: '.',
+    index_sha256: null,
+    sources: [{
+      source_id: 'src-interview-01',
+      origin: { path: 'interview.md', sha256: sha(sourceDoc), bytes: sourceDoc.length },
+      kind: 'document',
+      provenance: 'primary',
+      role: '核心一手访谈记录',
+      audit_layer: {
+        mode: 'source_file', path: null, sha256: null,
+        derived_from_sha256: null, snapshot_sha256: null, method: null, anchor_marks: null,
+      },
+      coverage: { status: 'full', scope: null, reason: null, impact_if_incomplete: null, counts: null },
+      anchors: [{ kind: 'section', value: '§1' }],
+      conflicts: [],
+      notes: '',
+      ...sourceOverrides,
+    }],
+    blind_spots: [],
+    ...overrides,
+  });
+
+  // Positive cases: all four canonical provenance levels
+  for (const level of ['primary', 'secondary', 'press', 'summary']) {
+    const out = runValidator(makeIndex({}, { provenance: level }), 0);
+    assert(out.valid === true, `合法 provenance=${level} 应通过校验`);
+  }
+
+  // Negative cases: retired enum values, missing provenance, missing blind_spots
+  for (const badProv of ['derived', 'unverified']) {
+    const out = runValidator(makeIndex({}, { provenance: badProv }), 1);
+    assert(out.errors.some(e => e.code === 'enum'),
+      `过期 provenance=${badProv} 必须被 enum 拦截，实际：${JSON.stringify(out.errors)}`);
+  }
+
+  const missingProvDoc = makeIndex();
+  delete missingProvDoc.sources[0].provenance;
+  const missingProvOut = runValidator(missingProvDoc, 1);
+  assert(missingProvOut.errors.some(e => e.code === 'provenance_required'),
+    `2.1.0 缺 provenance 必须报 provenance_required，实际：${JSON.stringify(missingProvOut.errors)}`);
+
+  const partialMissingBlind = makeIndex({}, {
+    coverage: { status: 'partial', scope: '仅前两节', reason: '节选', impact_if_incomplete: '后半部分未核', counts: null },
+  });
+  const blindOut = runValidator(partialMissingBlind, 1);
+  assert(blindOut.errors.some(e => e.code === 'blind_spot_missing'),
+    `partial 缺 blind_spots 必须报 blind_spot_missing，实际：${JSON.stringify(blindOut.errors)}`);
+
+  pass('Proposal 来源索引：provenance 枚举对齐、--check 包含 planners-fact-check、正反例校验全过');
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}

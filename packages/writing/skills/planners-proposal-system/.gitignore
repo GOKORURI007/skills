@@ -13,7 +13,6 @@ dist/
 build/
 _output/
 proposal-skill-system-vnext-tests/
-planners-proposal-system-tests/
 planners-proposal-tests/
 
 # Secrets and local configuration

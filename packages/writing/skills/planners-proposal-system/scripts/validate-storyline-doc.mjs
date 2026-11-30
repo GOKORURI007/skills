@@ -5,8 +5,8 @@
  * 用法：node validate-storyline-doc.mjs <storyline.md> [--text]
  *
  * 它不另造解析器：
- *   · 结构校验（文档头、章节/页/标题块层级、锚点、图片、空页、页末出处）交给 planners-review-core 的
- *     `scripts/validate-doc.mjs`，回执与退出码原样合并；
+ *   · 结构校验（文档头、章节/页/标题块层级、锚点、图片、空页、页末出处）交给 planners-doc-workbench 的
+ *     `scripts/validate-doc.mjs`（`--profile deck`），回执与退出码原样合并；
  *   · 提案规则复用同一个切块实现 `scripts/lib/doc-blocks.mjs` 的 parseDocument，
  *     只读 pages[].blocks，不重新切一遍 Markdown。
  *
@@ -52,15 +52,15 @@ let coreValidator;
 let parseDocument;
 let TYPE_NAMES;
 try {
-  coreValidator = moduleScript('planners-review-core', 'scripts/validate-doc.mjs');
+  coreValidator = moduleScript('planners-doc-workbench', 'scripts/validate-doc.mjs');
   ({ parseDocument, TYPE_NAMES } = await import(pathToFileURL(
-    moduleScript('planners-review-core', 'scripts/lib/doc-blocks.mjs'))));
+    moduleScript('planners-doc-workbench', 'scripts/lib/doc-blocks.mjs'))));
 } catch (error) {
-  failSetup(`无法加载 planners-review-core：${error.message}`);
+  failSetup(`无法加载 planners-doc-workbench：${error.message}`);
 }
 
 // ① 结构：公共校验器说了算，不复制它的错误码。
-const structural = spawnSync(process.execPath, [coreValidator, docPath], {
+const structural = spawnSync(process.execPath, [coreValidator, docPath, '--profile', 'deck'], {
   encoding: 'utf8',
   maxBuffer: 16 * 1024 * 1024,
   env: process.env,
@@ -70,17 +70,17 @@ if (structural.status === 2) {
   process.exit(2);
 }
 if (structural.status !== 0 && structural.status !== 1) {
-  failSetup(`planners-review-core 的 validate-doc.mjs 没有正常结束：${structural.stderr || structural.status}`);
+  failSetup(`planners-doc-workbench 的 validate-doc.mjs 没有正常结束：${structural.stderr || structural.status}`);
 }
 let receipt;
 try {
   receipt = JSON.parse(structural.stdout);
 } catch {
-  failSetup(`planners-review-core 的 validate-doc.mjs 没有返回 JSON：${structural.stdout.slice(0, 400)}`);
+  failSetup(`planners-doc-workbench 的 validate-doc.mjs 没有返回 JSON：${structural.stdout.slice(0, 400)}`);
 }
 
 // ② 提案规则：用的是同一个 parseDocument，只读已经切好的 pages / blocks。
-const parsed = parseDocument(readFileSync(docPath, 'utf8'), { checkImages: false });
+const parsed = parseDocument(readFileSync(docPath, 'utf8'), { checkImages: false, profile: 'deck' });
 const errors = [];
 const warnings = [];
 let claims = 0;

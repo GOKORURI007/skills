@@ -1,6 +1,6 @@
 # Contributing
 
-感谢你帮助改进 Planners-Proposal-System。
+感谢你帮助改进 Planners Proposal（planners-proposal）。
 
 ## 提交问题
 

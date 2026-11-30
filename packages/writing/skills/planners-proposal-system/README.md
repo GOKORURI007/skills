@@ -59,10 +59,11 @@
 
 - **环境要求**：Node.js 20+。
 - **公共底座（缺了会自动拉取至 `~/.planners-modules/`）**：
-  - [`planners-review-core`](https://github.com/thePlannerIvan/planners-review-core) —— `planners-doc/2` 文字工作台（`doc-surface` + `doc-command` / `doc-workbench` + `doc-inbox`）与 `task.diff` 底座
-  - [`planners-source-index`](https://github.com/thePlannerIvan/planners-source-index) —— 来源定位、可信度 `provenance` 与未读盲区台账
+  - [`planners-doc-workbench`](https://github.com/thePlannerIvan/planners-doc-workbench) —— 独立通用文字工作台（`doc-surface` + `doc-command` / `doc-workbench` + `doc-wait` + `doc-inbox`）与 `planners-doc/2`、`task.diff` 底座
+  - [`planners-review-core`](https://github.com/thePlannerIvan/planners-review-core) —— 公共审阅接缝与本地宿主（供 DSH 侧栏挂载）
+  - [`planners-fact-check`](https://github.com/thePlannerIvan/planners-fact-check) —— 来源台账（`source-index/2.1.0`）、可信度 `provenance`、盲区与局部事实复核底座
   - [`planners-method-wiki`](https://github.com/thePlannerIvan/planners-method-wiki) —— Karpathy LLM Wiki Markdown 方法库
-- **按需协同的同伴 Skill**：[`sparkling`](https://github.com/thePlannerIvan/sparkling)（研讨）、[`storytelling`](https://github.com/thePlannerIvan/storytelling)（叙事动量）、[`slide-copy`](https://github.com/thePlannerIvan/slide-copy)（标题链与页面文案）、[`planners-fact-check`](https://github.com/thePlannerIvan/planners-fact-check)（核心数据改动按需复核）。
+- **按需协同的同伴 Skill**：[`sparkling`](https://github.com/thePlannerIvan/sparkling)（研讨）、[`storytelling`](https://github.com/thePlannerIvan/storytelling)（叙事动量）、[`slide-copy`](https://github.com/thePlannerIvan/slide-copy)（标题链与页面文案）。
 
 ---
 
@@ -74,7 +75,7 @@
 - `project-memory.md`：收敛判断、取舍边界与采用的 Method Wiki `lens_id`
 - `source-index.json`：轻量来源台账（`source-index/2.1.0`）
 
-旧 `.proposal-work/page-architecture.json` 在工作台中只读展示，不迁移。
+旧 `.proposal-work/page-architecture.json` 已退役，新工作台不再打开或迁移旧 JSON 主稿。
 
 ```bash
 npm test
@@ -82,7 +83,7 @@ node --test scripts/lib/planners-modules-install.test.mjs
 
 # 校验与打开工作台
 node scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md"
-node "<planners-review-core>/scripts/doc-workbench.mjs" "<Project>/.planners/storyline.md" --open
+node "<planners-doc-workbench>/scripts/doc-workbench.mjs" "<Project>/.planners/storyline.md" --open
 ```
 
 </details>
