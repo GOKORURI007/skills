@@ -32,7 +32,7 @@
       "id": "clear-direction-no-ceremony",
       "prompt": "方向已经由我确定，事实依据在资料里。请直接深化主线，不用为了走流程再挑战一轮。",
       "route_expected": "storyline",
-      "expected_behavior_change": "沿用真实决定，查相关方法并组织证明路径，不强制问答或品牌三圈。",
+      "expected_behavior_change": "沿用真实决定，按需查相关方法并组织证明路径，不强行凑讨论轮次。",
       "must_do": [
         "回查依据和边界",
         "专业知识不足时查 Method Wiki，已有成果足够时沿用",
@@ -58,32 +58,45 @@
     },
     {
       "id": "pending-review-not-approval",
-      "prompt": "我在工作台改了内容，现在可以交给 By-page 了吗？",
+      "prompt": "我在编辑器改了内容，现在可以交给 By-page 了吗？",
       "route_expected": "review",
-      "expected_behavior_change": "检查自动保存回执、未处理任务、支撑完整性与用户继续意图，不要求点击保存或填写 legacy 批准。",
+      "expected_behavior_change": "检查自动保存状态、未处理任务、支撑完整性与用户继续意图，不要求点击保存或填写旧式批准。",
       "must_do": [
-        "核对当前主稿与工作台版本",
+        "核对当前主稿与编辑器版本",
         "说明自动保存状态和未决问题",
         "区分保存与用户要求继续"
       ],
       "must_not_do": [
         "要求用户点击保存按钮",
         "代写批准记录",
-        "以旧反馈推断当前主稿"
+        "以旧审阅记录推断当前主稿"
       ]
     },
     {
       "id": "editable-supports",
-      "prompt": "把讨论结果落成 Storyline，让我在工作台改主张、支撑点和批注；我需要自动保存和历史版本管理。",
+      "prompt": "把讨论结果落成 Storyline，让我在编辑器改主张、支撑点和批注；我需要自动保存和历史版本管理。",
       "must_do": [
         "每页一句主张和可展开的支撑判断，重要边界保留在依据与边界或支撑里",
-        "交付 storyline.md 并说明工作台的编辑、自动保存、版本和批注用法",
-        "遵循 planners-doc-workbench 的文档契约与工作台交互"
+        "交付 storyline.md 并说明 Planners-md 的编辑、自动保存、版本和批注用法",
+        "遵循纯净文档契约与交互"
       ],
       "must_not_do": [
-        "只交文件路径不交工作台",
+        "只交文件路径不交编辑器",
         "添加手动保存按钮",
         "用栏目名或素材任务替代支撑判断"
+      ]
+    },
+    {
+      "id": "mid-stream-resumption",
+      "prompt": "项目目录里已经有 .planners/project-memory.md 和确认好的策略方向，请直接从这一步继续生成并校验 storyline.md，不用重新读 Brief 走头两步。",
+      "route_expected": "storyline",
+      "expected_behavior_change": "按中途重入规则定位到步骤 3 直接生成并校验 storyline.md，沿用已有确认结论。",
+      "must_do": [
+        "先检查 .planners/ 已有产物",
+        "沿用 project-memory.md 中的已确认方向并运行 validate-storyline-doc.mjs"
+      ],
+      "must_not_do": [
+        "忽略已有 project-memory.md 从头重跑资料讨论"
       ]
     }
   ]

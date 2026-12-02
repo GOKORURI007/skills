@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "test:storyline": "node evals/co-creation/storyline-doc.mjs",
-    "test:modules": "node --test scripts/lib/planners-modules-install.test.mjs",
+    "test:unit": "node --test scripts/lib/markdown-outline.test.mjs scripts/lib/planners-modules.test.mjs scripts/validate-storyline-doc.test.mjs",
     "test": "node evals/run-all.mjs"
   },
   "repository": {

@@ -1,25 +1,27 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { assert, jsonOutput, pass } from '../lib/assert.mjs';
+import { moduleScript } from '../../scripts/lib/planners-modules.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const skillPath = join(root, 'SKILL.md');
-const validator = join(root, 'scripts/validate-source-index.mjs');
+const retiredWrapper = join(root, 'scripts/validate-source-index.mjs');
 const modulesCheck = join(root, 'scripts/lib/planners-modules.mjs');
+const validator = moduleScript('planners-fact-check', 'scripts/validate-source-index.mjs');
 const sha = buf => createHash('sha256').update(buf).digest('hex');
 
-// 1. SKILL.md provenance enum & Tools entry
+// 1. SKILL.md provenance enum, Tools entry, and retirement of thin wrapper
+assert(!existsSync(retiredWrapper), '已退役的薄包装 scripts/validate-source-index.mjs 不应继续存在');
 const skill = readFileSync(skillPath, 'utf8');
-for (const forbidden of ['derived', 'unverified']) {
-  assert(!skill.includes(forbidden), `SKILL.md 不应残留过期 provenance 取值：${forbidden}`);
+for (const forbidden of ['derived', 'unverified', 'planners-source-index', 'planners-modules-install']) {
+  assert(!skill.includes(forbidden), `SKILL.md 不应残留过期内容：${forbidden}`);
 }
 for (const required of ['primary', 'secondary', 'press', 'summary', 'source-index.mjs', 'validate-source-index.mjs', 'planners-fact-check']) {
   assert(skill.includes(required), `SKILL.md 必须包含：${required}`);
 }
-assert(!skill.includes('planners-source-index'), 'SKILL.md 不应残留过期模块名 planners-source-index');
 
 // 2. planners-modules.mjs --check must include planners-fact-check (not planners-source-index)
 const checkRes = spawnSync(process.execPath, [modulesCheck, '--check'], { encoding: 'utf8' });
@@ -27,9 +29,7 @@ assert(checkRes.status === 0, `planners-modules.mjs --check 失败\n${checkRes.s
 assert(checkRes.stdout.includes('✓ planners-fact-check →') && !checkRes.stdout.includes('planners-source-index'),
   `--check 输出必须检查 planners-fact-check 且不再列 planners-source-index：\n${checkRes.stdout}`);
 
-// 3. scripts/validate-source-index.mjs exists and handles positive & negative source-index/2.1.0 cases
-assert(existsSync(validator), '缺少 scripts/validate-source-index.mjs');
-
+// 3. Shared planners-fact-check validate-source-index.mjs handles positive & negative source-index/2.1.0 cases
 const temp = mkdtempSync(join(tmpdir(), 'proposal-source-index-'));
 try {
   const sourceDoc = Buffer.from('# 行业访谈与研究\n');
@@ -94,7 +94,7 @@ try {
   assert(blindOut.errors.some(e => e.code === 'blind_spot_missing'),
     `partial 缺 blind_spots 必须报 blind_spot_missing，实际：${JSON.stringify(blindOut.errors)}`);
 
-  pass('Proposal 来源索引：provenance 枚举对齐、--check 包含 planners-fact-check、正反例校验全过');
+  pass('Proposal 来源索引：薄包装已退役、直调公共底座正反例全过、--check 包含 planners-fact-check');
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

@@ -30,11 +30,11 @@
 
 ## 你具体会拿到什么工作台体验？
 
-完成讨论后，它不会只丢给你一串 Markdown 大纲，而是把主线写成一份 `.planners/storyline.md`，再打开**实时交互的 Storyline 工作台**（DSH 侧栏直接展示，或本地浏览器服务）：
+完成讨论后，它不会只丢给你一串 Markdown 大纲，而是把主线写成一份纯净的 `.planners/storyline.md`，再在 **Planners-md**（DSH 侧栏直接展示，或本地浏览器服务）中打开协作：
 
-- **直接改字 & 拖曳排序**：每一页就是一条主线判断，点开即可改主张、用回车增删支撑要点、拖块首手柄或页标题调整顺序、按 `Alt + ↑/↓` 移动，**编辑全程自动保存，带历史版本可随时恢复**；
-- **感知你的手工重排（`task.diff`）**：如果你自己增删或拖拽调整了页面，下次提意见给 AI 时，工作台会自动附上结构差异，不让 AI 把旧顺序覆盖回来；
-- **块级精准唤改**：只想让 AI 重写某一块？选中它或点块尾批注按钮，单独提交那块意见；双方同时改到同一块时会标出待核对，绝不静默覆盖你的手稿。
+- **纯净无锚点 & 大纲拖拽**：每一页就是一条主线判断，所见即所得直接改主张、用回车增删支撑要点、拖动左侧大纲标题子树调整页序，**磁盘 `.md` 100% 纯净无私有注释，自动保存且保留最近版本历史**；
+- **`Cmd+K` 即时指令 & 批注抽屉**：选中任意页或段落按 `Cmd+K` 直接发一句修改要求，或通读攒批后统一派发；
+- **行内红绿修订（opt-in）**：AI 返回的修改以红（原文）/ 绿（建议）内联呈现，未点选保留原文，点绿采纳或一键全部采纳才写入缓冲并支持 `Cmd+Z` 撤销，绝不静默覆盖你的手稿。
 
 ---
 
@@ -58,8 +58,8 @@
 ### 运行时依赖与配套能力
 
 - **环境要求**：Node.js 20+。
-- **公共底座（缺了会自动拉取至 `~/.planners-modules/`）**：
-  - [`planners-doc-workbench`](https://github.com/thePlannerIvan/planners-doc-workbench) —— 独立通用文字工作台（`doc-surface` + `doc-command` / `doc-workbench` + `doc-wait` + `doc-inbox`）与 `planners-doc/2`、`task.diff` 底座
+- **兄弟模块（需同在 skills 根目录或通过 `PLANNERS_MODULES_HOME` 指向）**：
+  - [`planners-md`](https://github.com/thePlannerIvan/planners-md) —— 独立通用纯净 Markdown 协作编辑器（`open` / `surface` / `wait` / `tasks` / `suggest`）
   - [`planners-review-core`](https://github.com/thePlannerIvan/planners-review-core) —— 公共审阅接缝与本地宿主（供 DSH 侧栏挂载）
   - [`planners-fact-check`](https://github.com/thePlannerIvan/planners-fact-check) —— 来源台账（`source-index/2.1.0`）、可信度 `provenance`、盲区与局部事实复核底座
   - [`planners-method-wiki`](https://github.com/thePlannerIvan/planners-method-wiki) —— Karpathy LLM Wiki Markdown 方法库
@@ -79,11 +79,11 @@
 
 ```bash
 npm test
-node --test scripts/lib/planners-modules-install.test.mjs
+npm run test:unit
 
-# 校验与打开工作台
+# 校验与打开 Planners-md
 node scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md"
-node "<planners-doc-workbench>/scripts/doc-workbench.mjs" "<Project>/.planners/storyline.md" --open
+node "<planners-md>/scripts/planners-md.mjs" open "<Project>/.planners/storyline.md" --open
 ```
 
 </details>

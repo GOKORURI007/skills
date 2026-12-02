@@ -1,6 +1,6 @@
 # Storyline 工作稿格式
 
-新项目的 Proposal 主线只有一份工作稿：`<Project>/.planners/storyline.md`。它是一份普通的 `planners-doc/2`（`deck` 模式）文档，结构由 `planners-doc-workbench` 的 `contracts/planners-doc.md` 定义；本文件只规定 Proposal 怎么把判断写进去，以及提案自己的两条校验规则。
+新项目的 Proposal 主线只有一份工作稿：`<Project>/.planners/storyline.md`。它是保持磁盘 100% 纯净无锚点的标准 Markdown 文档（带 `planners-doc/2` 文档头），通过 [`planners-md`](../../00-system/planners-md/contracts/planners-md.md) 打开协作；本文件规定 Proposal 的层级、主张与支撑校验规则。
 
 - 模板：[`templates/storyline.md`](../templates/storyline.md)
 - 真实样例：[`evals/fixtures/labbrand-storyline.md`](../evals/fixtures/labbrand-storyline.md)（朗标笔试案，5 章 10 页）
@@ -63,17 +63,17 @@ project: 朗标笔试案
 - **至少一条支撑**：页内至少一个列表项，写在第一个标题块之前。只有一条或超过四条时校验器给警告，不阻断；两三条是写作指引。
 - **页内标题块不算主张与支撑**：`### 依据与边界` 之后的列表项既不算支撑，也不参与条数。用什么标题、分几级由作者定，契约不给它特殊语义。
 - **页末出处**：依据与来源写成页末连续的引用（`> …`），位置就是语义；页中段的引用照常显示、不算出处。出处条数不设限，有没有出处由作者判断。
-- **不手写锚点**：块身份（`<!-- b:xxxxxx -->`）由工作台首次打开时补写。手写容易重复，重复锚点会被拒绝。
+- **保持磁盘纯净**：不手写或插入任何 `<!-- b:... -->` 私有注释锚点；`planners-md` 通过旁路模糊锚定定位批注与建议。
 - **不写页号、不写栏目名**：`消费者分析 / 沟通问题 / 优化建议` 是栏目名；`放一张调研图` 是取材任务。两者都不能替代支撑判断。
 
 ## 4. 校验
 
 ```bash
 node scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md"
-node scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md" --text
+node scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md" --help
 ```
 
-它先调用 `planners-doc-workbench/scripts/validate-doc.mjs --profile deck` 完成结构校验（文档头、章节 / 页 / 标题块层级、锚点、图片、空页、页末出处），再用同一个切块实现 `lib/doc-blocks.mjs` 读页与块，加上提案规则。**没有第二套解析器。**
+校验器通过内置无锚点解析器 `scripts/lib/markdown-outline.mjs` 在单进程内一次完成结构校验（文档头、章节 / 页 / 标题块层级、代码围栏、图片、空页、页末出处）与提案规则校验；同一页同时缺少主张与支撑时一并上报 `page_claim_missing` 与 `page_support_missing`。
 
 退出码：
 
@@ -81,9 +81,9 @@ node scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md" --tex
 |---|---|
 | `0` | 合规（可有警告） |
 | `1` | 不合规：至少一个错误 |
-| `2` | 用法、文件或依赖错误 |
+| `2` | 用法或文件错误 |
 
-JSON 回执沿用公共校验器的形状，`checked` 额外给出 `claims` 与 `supports`：
+JSON 回执给出 `checked`（含 `claims` 与 `supports`）：
 
 ```json
 {
@@ -114,15 +114,15 @@ JSON 回执沿用公共校验器的形状，`checked` 额外给出 `claims` 与 
 | `page_claim_after_support` | 主张写在支撑之后 |
 | `page_support_missing` | 页内没有列表项支撑 |
 
-提案加的警告（不阻断）：`page_support_single`（只有一条支撑）、`page_supports_many`（超过四条，考虑拆页）。
+提案加的警告（不阻断）：`page_support_single`（只有一条支撑）、`page_supports_many`（超过四条，考虑拆页）、`heading_duplicate`（同作用域内重复标题）。
 
-## 5. 工作台
+## 5. 编辑器协作（Planners-md）
 
 ```bash
-node "<planners-doc-workbench>/scripts/doc-workbench.mjs" "<Project>/.planners/storyline.md" --open
+node "<planners-md>/scripts/planners-md.mjs" open "<Project>/.planners/storyline.md" --open
 ```
 
-工作台按统一块模型读出文档（所有 `H1`–`H6` 标题与正文块均带锚点）、就地编辑、自动保存；只替换被改块的 raw，未编辑的块逐字保留。第一次打开会补写缺失锚点，这是正常落盘，不是内容改动；对外交付可经 `export --clean` 剥离工作台锚点。块级反馈与待核对的规则见 `planners-doc-workbench/contracts/planners-doc-task.md`，Proposal 侧的启动与处理见 [工作台操作](../references/workbench.md)。
+`planners-md` 直接以实时预览打开纯净 `.md`，不往磁盘插入任何私有注释锚点；支持三路合并与有限版本历史（上限 50 份），所有 Agent 改写通过 `replace` / `flag` 行内建议进入旁路审阅队列，由作者点选采纳后落盘。运行时与旁路状态契约见 `planners-md/contracts/planners-md.md`。
 
 ## 6. 与旧 JSON 主稿的关系
 
