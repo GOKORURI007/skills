@@ -37,6 +37,8 @@ apm install engineering@ruri-skills --skill setup-project-docs --skill maintain-
 
 例如，运行 `$setup-project-docs 只建立 PRD` 时只加载需求建档技能；运行 `$maintain-architecture-docs 核对本次接口变更` 时直接检查架构。整套巡检使用 `$maintain-project-docs`。
 
+需求侧固定交付编号 PRD、Mermaid 需求树和用户旅程序列图。架构侧从首页功能树进入运行时总图、决策页和已有需求的实现映射。两侧的 setup 和 maintain 各自附带只读 Python 检查器，可在目标仓库单独复跑。[需求视图示例](packages/engineering/skills/setup-requirement-docs/references/layout.md) · [架构视图示例](packages/engineering/skills/setup-architecture-docs/references/layout.md)
+
 此前只安装了两个总入口的项目，先执行 `apm update skills-engineering --target codex` 更新工程包的锁定版本，再运行上面的安装命令补齐子技能。
 
 ### 安装 pstack 验证技能

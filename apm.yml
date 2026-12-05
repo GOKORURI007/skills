@@ -103,11 +103,11 @@ marketplace:
         - maintain-verification-skill: 定期巡检，维护项目的验证 skill 和验收场景。
         - prototype: 构建一次性原型来回答一个设计问题。
         - research: 对照高可信一手来源调研问题，并把发现保存为仓库中的 Markdown 文件。
-        - setup-architecture-docs: 独立建立 docs/algorithms/ 的架构入口、组件运行时图、算法决策与实现证据，并在 AGENTS.md 登记架构文档入口。
+        - setup-architecture-docs: 建立架构功能树、运行时总图、算法决策页及需求到实现的映射，并在 AGENTS.md 登记架构入口。
         - setup-matt-pocock-skills: 为此仓库配置 engineering skills：设置其 issue tracker、triage labels 词汇与 domain docs 布局。
         - setup-pre-commit: 在当前仓库设置 Husky pre-commit hooks，集成 lint-staged (Prettier)、类型检查和测试。
         - setup-project-docs: 按指定范围调度需求或架构文档建档。
-        - setup-requirement-docs: 独立建立 docs/requirements/ 下的产品需求文档、验收条件、需求分解树与跨角色泳道，并在 AGENTS.md 登记 PRD 入口。
+        - setup-requirement-docs: 建立 PRD、Mermaid 需求分解树和用户旅程泳道图，并把产品入口登记到 AGENTS.md。
         - statechart: 对一个在状态之间迁移的系统（如产品流程、协议或服务）的 TLA+ 模型进行检验，并将其绘制为 Mermaid 状态图。
         - tdd: 测试驱动开发。
         - teach: 在这个工作区中教用户一个新技能或概念。
