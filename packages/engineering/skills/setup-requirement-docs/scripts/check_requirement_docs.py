@@ -78,6 +78,16 @@ def check(root):
     for page in ("requirements-tree.md", "requirements-swimlanes.md"):
         if not re.search(r"\]\((?:\./)?" + re.escape(page) + r"(?:#[^)]*)?\)", prd):
             errors.append(f"PRD.md: link to {page}")
+    acceptance = re.search(
+        r"^##[ \t]+[^\n]*(?:验收|acceptance)[^\n]*\n(?P<body>.*?)(?=^##[ \t]|\Z)",
+        prd, re.I | re.M | re.S,
+    )
+    if not acceptance or not re.search(
+        r"^\s*\|[^\n|]+\|[^\n]*(?:通过条件|验收条件|预期结果|pass (?:condition|criteria)|expected (?:result|outcome))[^\n]*\|"
+        r"\s*\n[ \t]*\|[ \t:|\-]+\|[ \t]*\n[ \t]*\|[^\n|]+\|[^\n|]+\|",
+        acceptance["body"], re.I | re.M,
+    ):
+        errors.append("PRD.md: add a separate acceptance section with a scenario and pass-condition table")
     ids = requirement_ids(prd)
     if not ids:
         errors.append("PRD.md: expected a numbered requirement table (first column: 编号 or ID)")

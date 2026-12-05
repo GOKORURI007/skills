@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -66,6 +67,32 @@ class ProjectDocsTest(unittest.TestCase):
         self.assertIn("flowchart LR", self.check_side("requirement", False))
         self.assertIn("sequenceDiagram", self.check_side("requirement", False, "maintain"))
         self.assertIn("requirements.md", self.check_side("architecture", False))
+
+    def test_previous_setup_isolated_by_scope(self):
+        """Rebuild the selected side from empty paths, including a retired generated page."""
+        script = SKILLS / "setup-project-docs/scripts/isolate_outputs.py"
+        retired = self.req / "old-map.md"
+        retired.write_text("prior run", encoding="utf-8")
+        manual = self.req / "stakeholder-notes.md"
+        manual.write_text("human decision", encoding="utf-8")
+        generated = [p.relative_to(self.root) for p in self.req.iterdir() if p != manual]
+        before = {p: (self.root / p).read_bytes() for p in generated}
+        args = [sys.executable, str(script), str(self.root), "requirements", *map(str, generated)]
+        invalid = subprocess.run([*args, "docs/algorithms/README.md"], capture_output=True)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertTrue(all((self.root / p).exists() for p in generated))
+        backup = Path(subprocess.check_output(args, text=True).strip())
+        self.addCleanup(shutil.rmtree, backup)
+        self.assertEqual(list(self.req.iterdir()), [manual])
+        self.assertTrue((self.arch / "README.md").is_file())
+        self.assertEqual(before, {p: (backup / p).read_bytes() for p in generated})
+
+    def test_check_rejects_old_cards_under_a_new_feature_table(self):
+        """A feature table and valid diagrams alone used to pass the old mixed format."""
+        prd = self.req / "PRD.md"
+        body = prd.read_text(encoding="utf-8").split("## 验收标准")[0]
+        prd.write_text(body + "### F01 核销取件码\n**已确认。** 核销。\n**验收。** 开门。\n", encoding="utf-8")
+        self.assertIn("acceptance section", self.check_side("requirement", False))
 
     def test_missing_journey_and_duplicate_tree_id(self):
         """Require the same identifier in exactly one tree leaf and an actual message."""
