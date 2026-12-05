@@ -111,16 +111,47 @@ class ProjectDocsTest(unittest.TestCase):
         path.write_text(path.read_text(encoding="utf-8").replace("-->", "-->|event|"), encoding="utf-8")
         self.assertIn("capability tree", self.check_side("architecture", False, "maintain"))
 
-    def test_deferred_leaf_and_scope_note(self):
-        """Keep dashed deferred leaves connected and require a mapping for a new ID."""
-        path = self.req / "requirements-tree.md"
-        path.write_text(path.read_text(encoding="utf-8").replace(
-            'pickup --> redeem', 'pickup -.-> redeem').replace('F01 核销取件码"]', 'F01 核销取件码"]:::fog'),
-            encoding="utf-8")
+    def test_requirement_id_format(self):
+        """Validate primary and child IDs even when all views agree on a legacy spelling."""
+        docs = [self.req / page for page in ("PRD.md", "requirements-tree.md", "requirements-swimlanes.md")]
+        docs.append(self.arch / "requirements.md")
+        originals = {doc: doc.read_text(encoding="utf-8") for doc in docs}
+        for key in ("F01", "F07.10", "F100", "LS-001", "F1", "f01", "F00", "F001", "F07.01",
+                    "F07.0", "F07.1.2", "FOG01"):
+            with self.subTest(key=key):
+                for doc, body in originals.items():
+                    doc.write_text(body.replace("F01", key), encoding="utf-8")
+                valid = key in ("F01", "F07.10", "F100")
+                for side in ("requirement", "architecture"):
+                    output = self.check_side(side, valid)
+                    if not valid:
+                        self.assertIn("invalid requirement ID", output)
+
+    def test_full_and_partial_fog_scope(self):
+        """Track whole-feature deferral across views and keep partial deferral local."""
+        prd = self.req / "PRD.md"
+        tree = self.req / "requirements-tree.md"
+        lanes = self.req / "requirements-swimlanes.md"
+        original = prd.read_text(encoding="utf-8")
+        prd.write_text(original.replace("同一码只能成功一次", "同一码只能成功一次。声音反馈（FOG）"),
+                       encoding="utf-8")
         self.check_side("requirement", True)
-        path = self.req / "PRD.md"
-        path.write_text(path.read_text(encoding="utf-8").replace(
-            "| F01 |", "| F02 | Additional confirmed requirement |\n| F01 |"), encoding="utf-8")
+        prd.write_text(original.replace("| 核销取件码 |", "| 核销取件码（FOG） |"), encoding="utf-8")
+        tree.write_text(tree.read_text(encoding="utf-8").replace('F01 核销取件码"]', 'F01 核销取件码 · FOG"]'),
+                        encoding="utf-8")
+        self.assertIn("dashed edge", self.check_side("requirement", False))
+        tree.write_text(tree.read_text(encoding="utf-8").replace("pickup --> redeem", "pickup -.-> redeem"),
+                        encoding="utf-8")
+        self.assertIn("deferred message", self.check_side("requirement", False))
+        lanes.write_text(lanes.read_text(encoding="utf-8").replace("F01 提交取件码", "F01 提交取件码（FOG）"),
+                         encoding="utf-8")
+        self.assertIn("acceptance table", self.check_side("requirement", False))
+        prd.write_text(prd.read_text(encoding="utf-8").replace("提交（F01）", "提交（F01，FOG）"),
+                       encoding="utf-8")
+        self.check_side("requirement", True)
+        tree.write_text(tree.read_text(encoding="utf-8").replace(" · FOG", " · Fog"), encoding="utf-8")
+        self.assertIn("uppercase", self.check_side("requirement", False, "maintain"))
+        prd.write_text(original.replace("| F01 |", "| F02 | Additional requirement |\n| F01 |"), encoding="utf-8")
         self.assertIn("F02", self.check_side("architecture", False))
 
     def test_scope_and_broken_decision_evidence(self):

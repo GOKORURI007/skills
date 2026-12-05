@@ -11,21 +11,33 @@ def mermaid_blocks(text):
     return re.findall(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", text, re.M | re.S)
 
 
-def requirement_ids(text):
-    """Read stable identifiers from the first column of numbered requirement tables."""
-    ids = []
+REQUIREMENT_ID = re.compile(r"F(?:0[1-9]|[1-9][0-9]+)(?:\.[1-9][0-9]*)?")
+
+
+def requirement_rows(text):
+    """Read the ID and feature name from each primary row of a requirement table."""
     in_table = False
     for line in text.splitlines():
         if not line.lstrip().startswith("|"):
             in_table = False
             continue
-        cell = line.strip().strip("|").split("|", 1)[0].strip().strip("`* ")
-        if cell.casefold() in {"编号", "需求编号", "id", "requirement id"}:
+        cells = line.strip().strip("|").split("|")
+        key = cells[0].strip()
+        if key.strip("*` ").casefold() in {"编号", "需求编号", "id", "requirement id"}:
             in_table = True
-        elif in_table and not re.fullmatch(r":?-+:?", cell):
-            if cell:
-                ids.append(cell)
-    return ids
+        elif in_table and not re.fullmatch(r":?-+:?", key):
+            yield key, cells[1].strip() if len(cells) > 1 else ""
+
+
+def invalid_scope_marker(text):
+    """Check displayed scope markers while ignoring link destinations and Mermaid style names."""
+    visible = re.sub(r"\]\([^)\n]*\)|:::\w+|^\s*class(?:Def)? .*$", "", text, flags=re.M)
+    markers = re.findall(
+        r"(?:[（(·`*，]|(?<=\bopt )|(?<=\balt )|(?<=\belse ))[ \t]*((?i:fog))(?![a-zA-Z0-9_])"
+        r"|(?<![a-zA-Z0-9_])((?i:fog))(?=[ \t]*(?:[）)，。`*\u3400-\u9fff]|$))",
+        visible, re.M,
+    )
+    return any((left or right) != "FOG" for left, right in markers)
 
 
 def is_tree(diagram):
@@ -88,7 +100,17 @@ def check(root):
         acceptance["body"], re.I | re.M,
     ):
         errors.append("PRD.md: add a separate acceptance section with a scenario and pass-condition table")
-    ids = requirement_ids(prd)
+    rows = list(requirement_rows(prd))
+    ids = [key for key, name in rows]
+    deferred = {key for key, name in rows if name.endswith(("（FOG）", "(FOG)"))}
+    for key, name in rows:
+        if not REQUIREMENT_ID.fullmatch(key):
+            errors.append(f"PRD.md: invalid requirement ID {key!r}; use F01 or F07.1")
+        if "FOG" in name and key not in deferred:
+            errors.append(f"PRD.md: mark a deferred feature at the end of its name: {key} Title (FOG)")
+    for page, contents in (("PRD.md", prd), ("requirements-tree.md", tree), ("requirements-swimlanes.md", lanes)):
+        if invalid_scope_marker(contents):
+            errors.append(f"{page}: spell the scope marker FOG in uppercase")
     if not ids:
         errors.append("PRD.md: expected a numbered requirement table (first column: 编号 or ID)")
     for key, count in Counter(ids).items():
@@ -102,6 +124,10 @@ def check(root):
     nodes = re.findall(r'([\w-]+)\[\s*"?([^\]"\n]+)', graph_text)
     edges = re.sub(r'\[[^\]\n]*\]', '', graph_text)
     parents = set(re.findall(r"^\s*([\w-]+)\s*(?:-->|-\.->)", edges, re.M))
+    dashed = set(re.findall(r"^\s*[\w-]+\s*-\.->\s*([\w-]+)", edges, re.M))
+    for node, label in nodes:
+        if "FOG" in label and (not label.rstrip().endswith(" · FOG") or node not in dashed):
+            errors.append(f"requirements-tree.md: use a dashed edge and end the label with ' · FOG' for {node}")
     journeys = re.split(r"^##[ \t]+", lanes, flags=re.M)[1:]
     if not journeys:
         errors.append("requirements-swimlanes.md: add a section for each user journey")
@@ -117,9 +143,18 @@ def check(root):
             if not diagram.lstrip().startswith("sequenceDiagram") or len(set(actors)) < 2 or not events:
                 errors.append(f"requirements-swimlanes.md: {title} needs participants and messages")
             messages.extend(events)
+    acceptance_rows = [line for line in acceptance["body"].splitlines() if line.lstrip().startswith("|")] if acceptance else []
     for key in dict.fromkeys(ids):
         token = re.compile(r"(?<![A-Za-z0-9_.-])" + re.escape(key) + r"(?![A-Za-z0-9_.-])")
-        hits = sum(bool(token.search(label)) for node, label in nodes if node not in parents)
+        leaves = [label for node, label in nodes if node not in parents and token.search(label)]
+        hits = len(leaves)
+        for label in leaves:
+            if (key in deferred) != label.endswith(" · FOG"):
+                errors.append(f"requirements-tree.md: whole-feature FOG status differs from PRD for {key}")
+        if key in deferred and not any(token.search(msg) and "FOG" in msg for msg in messages):
+            errors.append(f"requirements-swimlanes.md: mark the deferred message for {key} with FOG")
+        if key in deferred and not any(token.search(row) and "FOG" in row for row in acceptance_rows):
+            errors.append(f"PRD.md: identify {key} as FOG in the acceptance table")
         if hits != 1:
             errors.append(f"requirements-tree.md: {key} occurs in {hits} leaf labels, expected 1")
         if not any(token.search(message) for message in messages):

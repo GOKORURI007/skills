@@ -20,21 +20,33 @@ def links(page, body):
             yield (page.parent / unquote(target.path)).resolve()
 
 
-def requirement_ids(text):
-    """Read stable identifiers from the first column of numbered requirement tables."""
-    ids = []
+REQUIREMENT_ID = re.compile(r"F(?:0[1-9]|[1-9][0-9]+)(?:\.[1-9][0-9]*)?")
+
+
+def requirement_rows(text):
+    """Read the ID and feature name from each primary row of a requirement table."""
     in_table = False
     for line in text.splitlines():
         if not line.lstrip().startswith("|"):
             in_table = False
             continue
-        cell = line.strip().strip("|").split("|", 1)[0].strip().strip("`* ")
-        if cell.casefold() in {"编号", "需求编号", "id", "requirement id"}:
+        cells = line.strip().strip("|").split("|")
+        key = cells[0].strip()
+        if key.strip("*` ").casefold() in {"编号", "需求编号", "id", "requirement id"}:
             in_table = True
-        elif in_table and not re.fullmatch(r":?-+:?", cell):
-            if cell:
-                ids.append(cell)
-    return ids
+        elif in_table and not re.fullmatch(r":?-+:?", key):
+            yield key, cells[1].strip() if len(cells) > 1 else ""
+
+
+def invalid_scope_marker(text):
+    """Check displayed scope markers while ignoring link destinations and Mermaid style names."""
+    visible = re.sub(r"\]\([^)\n]*\)|:::\w+|^\s*class(?:Def)? .*$", "", text, flags=re.M)
+    markers = re.findall(
+        r"(?:[（(·`*，]|(?<=\bopt )|(?<=\balt )|(?<=\belse ))[ \t]*((?i:fog))(?![a-zA-Z0-9_])"
+        r"|(?<![a-zA-Z0-9_])((?i:fog))(?=[ \t]*(?:[）)，。`*\u3400-\u9fff]|$))",
+        visible, re.M,
+    )
+    return any((left or right) != "FOG" for left, right in markers)
 
 
 def is_tree(diagram):
@@ -90,13 +102,17 @@ def check(root):
             errors.append("README.md: link to requirements.md for the PRD mapping")
         else:
             map_body = mapping.read_text(encoding="utf-8-sig")
+            if invalid_scope_marker(map_body):
+                errors.append("requirements.md: spell the scope marker FOG in uppercase")
             mapped = [g for g in flows(map_body) if re.match(r"\s*flowchart\s+LR\b", g)
                       and re.search(r"-->\s*\|[^|\n]+\||-\.\s+\S.*?\.->", g)]
             if not mapped:
                 errors.append("requirements.md: map requirements to decisions with labeled Mermaid edges")
             prd = root / "docs/requirements/PRD.md"
             if prd.is_file():
-                for key in requirement_ids(prd.read_text(encoding="utf-8-sig")):
+                for key, _ in requirement_rows(prd.read_text(encoding="utf-8-sig")):
+                    if not REQUIREMENT_ID.fullmatch(key):
+                        errors.append(f"PRD.md: invalid requirement ID {key!r}; use F01 or F07.1")
                     token = re.compile(r"(?<![A-Za-z0-9_.-])" + re.escape(key) + r"(?![A-Za-z0-9_.-])")
                     if not token.search(map_body):
                         errors.append(f"requirements.md: missing coverage or scope note for {key}")
