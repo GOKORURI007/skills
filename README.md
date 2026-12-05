@@ -35,7 +35,9 @@ apm install engineering@ruri-skills --skill teach --target codex
 apm install engineering@ruri-skills --skill setup-project-docs --skill maintain-project-docs --skill setup-requirement-docs --skill maintain-requirement-docs --skill setup-architecture-docs --skill maintain-architecture-docs --target codex
 ```
 
-例如，运行 `$setup-project-docs 只建立 PRD` 时只加载需求建档技能；运行 `$maintain-architecture-docs 核对本次接口变更` 时直接检查架构。整套巡检使用 `$maintain-project-docs`。此前按名称仅安装了两个总入口的项目，重跑上面的安装命令即可补齐子技能。
+例如，运行 `$setup-project-docs 只建立 PRD` 时只加载需求建档技能；运行 `$maintain-architecture-docs 核对本次接口变更` 时直接检查架构。整套巡检使用 `$maintain-project-docs`。
+
+此前只安装了两个总入口的项目，先执行 `apm update skills-engineering --target codex` 更新工程包的锁定版本，再运行上面的安装命令补齐子技能。
 
 ### 安装 pstack 验证技能
 
