@@ -27,6 +27,14 @@ apm install engineering@ruri-skills --skill teach --target codex
 
 `--target` 可换成 `claude`、`opencode` 等，多个目标用逗号分隔，例如 `--target codex,claude`。支持的全局目标可加 `--global`。这些远程命令需要此次原生集合及镜像内容推送到 `master` 后才能使用。
 
+### 建立与维护项目文档
+
+在目标仓库安装这两个技能，运行 `$setup-project-docs` 建立需求和架构文档及根 `AGENTS.md` 入口。需求、实现或测试变化后，运行 `$maintain-project-docs`，可指定提交范围、需求编号或组件。
+
+```powershell
+apm install engineering@ruri-skills --skill setup-project-docs --skill maintain-project-docs --target codex
+```
+
 ### 安装 pstack 验证技能
 
 整包安装 `engineering` 会包含五个 pstack 技能。按需安装时，使用对应的一组 `--skill` 参数。
@@ -74,7 +82,7 @@ apm update --target codex
 
 ## 捆绑包与成员
 
-市场仅提供 11 个分类集合，共 162 个顶层技能。每个分类通过 `<分类名称>@ruri-skills` 安装；`--skill` 使用成员名称或相对路径。
+市场仅提供 11 个分类集合，共 164 个顶层技能。每个分类通过 `<分类名称>@ruri-skills` 安装；`--skill` 使用成员名称或相对路径。
 
 | 分类组合包 | 用途 | 成员数 |
 | --- | --- | --- |
@@ -85,7 +93,7 @@ apm update --target codex
 | `presentations` | 演示与 PPT | 4 |
 | `knowledge` | 知识检索 | 1 |
 | `academic` | 学术研究与科研绘图 | 2 |
-| `engineering` | 软件工程、Git 与 agent 协作 | 34 |
+| `engineering` | 软件工程、Git 与 agent 协作 | 36 |
 | `matt-misc` | Matt Pocock · Misc | 3 |
 | `matt-experimental` | Matt Pocock · In progress | 3 |
 | `ai-research-skills` | AI 研究与工程（Orchestra Research） | 98 |
@@ -181,11 +189,13 @@ apm install academic@ruri-skills --skill scientific-figure-making --target codex
 | `implement` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/implement` |
 | `improve-codebase-architecture` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/improve-codebase-architecture` |
 | `maintain-formal-verification-skill` | pstack · `skills/maintain-formal-verification-skill` |
+| `maintain-project-docs` | [本仓库](packages/engineering/skills/maintain-project-docs/SKILL.md) |
 | `maintain-verification-skill` | pstack · `skills/maintain-verification-skill` |
 | `prototype` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/prototype` |
 | `research` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/research` |
 | `setup-matt-pocock-skills` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/setup-matt-pocock-skills` |
 | `setup-pre-commit` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/misc/setup-pre-commit` |
+| `setup-project-docs` | [本仓库](packages/engineering/skills/setup-project-docs/SKILL.md) |
 | `statechart` | pstack · `skills/statechart` |
 | `tdd` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/engineering/tdd` |
 | `teach` | [vinvcn/mattpocock-skills-zh-CN](https://github.com/vinvcn/mattpocock-skills-zh-CN) · `skills/productivity/teach` |
