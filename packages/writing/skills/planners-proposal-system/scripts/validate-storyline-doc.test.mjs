@@ -22,11 +22,11 @@ test('validate-storyline-doc.mjs --help is informative and exits 0', () => {
   assert.match(res.stdout, /page_support_missing/);
 });
 
-test('validate-storyline-doc.mjs has zero spawnSync or planners-md dependency', () => {
+test('validate-storyline-doc.mjs has zero spawnSync or planners-note dependency', () => {
   const source = readFileSync(VALIDATOR, 'utf8');
   assert.equal(source.includes('spawnSync'), false);
   assert.equal(source.includes('planners-doc-workbench'), false);
-  assert.equal(source.includes('planners-md'), false);
+  assert.equal(source.includes('planners-note'), false);
 
   const dir = mkdtempSync(join(tmpdir(), 'storyline-isolated-'));
   try {

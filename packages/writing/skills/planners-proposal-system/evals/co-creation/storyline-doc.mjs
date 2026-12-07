@@ -6,10 +6,10 @@ import { pathToFileURL } from 'node:url';
 import { assert, pass } from '../lib/assert.mjs';
 import { moduleScript } from '../../scripts/lib/planners-modules.mjs';
 
-const localEditor = process.env.PLANNERS_MD_HOME;
+const localEditor = process.env.PLANNERS_NOTE_HOME;
 if (localEditor) {
   const modulesHome = mkdtempSync(join(tmpdir(), 'proposal-md-modules-'));
-  symlinkSync(resolve(localEditor), join(modulesHome, 'planners-md'), 'dir');
+  symlinkSync(resolve(localEditor), join(modulesHome, 'planners-note'), 'dir');
   process.env.PLANNERS_MODULES_HOME = modulesHome;
 }
 
@@ -38,10 +38,10 @@ function mapPageBody(text, title, change) {
   return text.slice(0, start) + change(head) + tail + text.slice(end);
 }
 
-// 1. 单进程校验：不依赖子进程、不引用 planners-md 或 planners-doc-workbench，--help 可读且退出 0
+// 1. 单进程校验：不依赖子进程、不引用 planners-note 或 planners-doc-workbench，--help 可读且退出 0
 const validatorSource = readFileSync(validator, 'utf8');
 assert(!validatorSource.includes('spawnSync'), 'validate-storyline-doc.mjs 不得派生子进程');
-assert(!validatorSource.includes('planners-doc-workbench') && !validatorSource.includes('planners-md'),
+assert(!validatorSource.includes('planners-doc-workbench') && !validatorSource.includes('planners-note'),
   'validate-storyline-doc.mjs 不得耦合编辑器底座');
 const helpOut = run(validator, ['--help'], 0);
 assert(helpOut.includes('--text') && helpOut.includes('--help'), '--help 必须说明用法参数');
@@ -106,9 +106,9 @@ try {
   rmSync(dir, { recursive: true, force: true });
 }
 
-// 5. Planners-md：真实打开纯净样例，读取 10 页主张，推送 replace 建议并在采纳后保持磁盘无锚点且通过校验
-const { startServer } = await import(pathToFileURL(moduleScript('planners-md', 'scripts/lib/server.mjs')));
-const { pushSuggestions } = await import(pathToFileURL(moduleScript('planners-md', 'scripts/lib/review-queue.mjs')));
+// 5. Planners-note：真实打开纯净样例，读取 10 页主张，推送 replace 建议并在采纳后保持磁盘无锚点且通过校验
+const { startServer } = await import(pathToFileURL(moduleScript('planners-note', 'scripts/lib/server.mjs')));
+const { pushSuggestions } = await import(pathToFileURL(moduleScript('planners-note', 'scripts/lib/review-queue.mjs')));
 const projectDir = mkdtempSync(join(tmpdir(), 'proposal-storyline-md-'));
 try {
   const docPath = join(projectDir, '.planners', 'storyline.md');
@@ -117,17 +117,17 @@ try {
   const srv = await startServer({ docPath, port: 0, idleExitGraceMs: 0 });
   try {
     const home = await fetch(srv.baseUrl);
-    assert(home.ok && (await home.text()).includes('Planners-md'), 'Planners-md 页面必须能打开');
+    assert(home.ok && (await home.text()).includes('Planners-note'), 'Planners-note 页面必须能打开');
     const response = await fetch(`${srv.baseUrl}/api/doc`);
     assert(response.ok, 'GET /api/doc 必须返回 200');
     const snapshot = await response.json();
     assert(snapshot.frontmatter?.contract === 'planners-doc/2'
       && snapshot.frontmatter?.doc === 'storyline'
       && snapshot.frontmatter?.project,
-    'Planners-md 要读出文档头三元组');
+    'Planners-note 要读出文档头三元组');
     const pagesOutline = snapshot.outline.filter((h) => h.level === 2);
-    assert(pagesOutline.length === 10, 'Planners-md 大纲要读出 10 页', JSON.stringify(pagesOutline.length));
-    assert(snapshot.blocks.length >= 40, 'Planners-md 要解析出全部正文块', JSON.stringify(snapshot.blocks.length));
+    assert(pagesOutline.length === 10, 'Planners-note 大纲要读出 10 页', JSON.stringify(pagesOutline.length));
+    assert(snapshot.blocks.length >= 40, 'Planners-note 要解析出全部正文块', JSON.stringify(snapshot.blocks.length));
     assert(!snapshot.content.includes('<!-- b:'), '打开纯净文档不得写入磁盘注释锚点');
 
     const oldClaim = '主张：微季候 / MIKORA 是三选一的首选推荐，以「把节气变成每天可感受的状态」锚定 15 元溢价。';
@@ -168,8 +168,8 @@ for (const needle of [
   '.planners/storyline.md',
   'templates/storyline.md',
   'validate-storyline-doc.mjs',
-  'planners-md.mjs',
-  'planners-md',
+  'planners-note.mjs',
+  'planners-note',
   'surface',
   'wait',
   'tasks',
