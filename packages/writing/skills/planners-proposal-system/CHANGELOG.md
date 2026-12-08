@@ -9,7 +9,7 @@
 ## 2026-11-19 — Storyline 落到一份工作稿文档
 
 - 新项目的主线改写成 `.planners/storyline.md`：文档头加章节 / 页，每页一段 `主张：` 加两三条列表支撑；锚点交给工作台补写。
-- 新增 `proposal-co-creation/templates/storyline.md` 与真实样例 `evals/fixtures/labbrand-storyline.md`（朗标笔试案，5 章 10 页）。
+- 新增 `proposal-co-creation/templates/storyline.md` 与真实样例 `evals/fixtures/labbrand-storyline.md`（某品牌咨询笔试样例，5 章 10 页）。
 - 新增 `validate-storyline-doc.mjs`：结构校验交给 planners-review-core 的 `validate-doc.mjs`，只加「每页有主张、有支撑」两条提案规则，复用同一套切块。
 - 工作台改用 planners-review-core 的 `doc-workbench.mjs`；SKILL 只描述文档形态与交互，不再描述页级 JSON 字段。
 - 旧 `page-architecture.json` 流程退出新项目入口，工作台只读；旧脚本、旧模板与旧测试保留作兼容。
@@ -44,7 +44,7 @@
 - **退役 `proposal-co-creation/` 的自带审阅宿主**：`scripts/page-review-session.mjs`（167 行）与
   `scripts/lib/review-launcher.mjs`（48 行）。C4 上缝之后 `start-page-review.mjs` 已经 import
   `./review-surface-support.mjs`，这一对**没有任何调用者**（全 `02-skills-library` 范围 grep 只找到 launcher 引 session 这一条自引用）。
-  **先归档再删**：原件移到 `02-skills-library/_archive/proposal-co-creation-review-host-retired-2026-09-26/`（附 README 说明原职责、取代者与血统）。
+  **先归档再删**：原件已单独归档留存（附 README 说明原职责、取代者与血统）。
   注意：那次改造已归档过 `proposal-by-page-copy/` 里的**同名**两份，`proposal-co-creation/` 这一份当时漏了 —— 本轮补齐。
 - **删掉失效的 npm script**：`"test:by-page-copy": "node evals/by-page-copy/run.mjs"`。该目录（逐页文案 P1–P5 那套）已退役，
   script 指向不存在的路径；`npm test`（`evals/run-all.mjs`）只跑 router / library / co-creation 三套，不受影响。
@@ -88,7 +88,7 @@ curation 能过自己的 schema 却可能产出过不了门的 `edited_proposal`
 
 **起因**：本项目与 `planners-bypage` 各带一套逐页文案产线（P1–P5 vs bypage 的 05–08），以及同源的事实审计器（1013 / 1066 行）。同一条链上两份实现各自演化，就是缺陷的来源 —— 最明显的证据是两边的 Storyline 定义已经分叉，同一个下游会收到两种质量的结构。
 
-- **退役** 整个 `proposal-by-page-copy/`（23 个文件）：P1–P5、四态事实审计器、审阅机械、`by-page-copy/2.0.0` 契约与模板。原件归档到 `02-skills-library/_archive/proposal-by-page-copy-retired-2026-09-26/`。
+- **退役** 整个 `proposal-by-page-copy/`（23 个文件）：P1–P5、四态事实审计器、审阅机械、`by-page-copy/2.0.0` 契约与模板。原件已单独归档留存。
 - **并入 bypage**（内容资产，不是机械）：`references/proposal-language.md`（提案页语言规范）与 `templates/copy-style-profile.md`（风格档案）。
 - **改接**：本 Skill 产出 `page-architecture.json` + 结构审阅批准后，**交给 `planners-bypage`** 完成逐页文案、事实核查与终稿；交付物从 `deliverable/proposal.md` 改为 `deliverable/by-page.md`（由 bypage 产出）。
 - **交付契约只剩一份**：bypage 的 `templates/by-page.md` 是本项目那份的超集，以它为准。
@@ -98,7 +98,7 @@ curation 能过自己的 schema 却可能产出过不了门的 `edited_proposal`
 
 ## 2026-09-13 — 0.2.0（Storyline 定义重写）
 
-起因：一次 20 页实跑（项目在 `01-projects/某运动品牌世界杯项目/03_方案/`）产出的 Storyline 读起来像报告目录，而不像一条判断链。核对架构文件后确认：thesis 本身写得很好、就是答案，但**裁定前的 7 个 section 里 4 个以「看清……」开头，第一节是「先立口径」**——20 页的稿子准备用方法论开场，答案落在第 5 节的标题上。
+起因：一次 20 页真实提案实跑产出的 Storyline 读起来像报告目录，而不像一条判断链。核对架构文件后确认：thesis 本身写得很好、就是答案，但**裁定前的 7 个 section 里 4 个以「看清……」开头，第一节是「先立口径」**——20 页的稿子准备用方法论开场，答案落在第 5 节的标题上。
 
 定位到定义里的一句话：原文只给了「证明负担」这一个可操作检验，而证明负担是**向后看**的（我证明够了没有），它不问**向前看**的问题（客户读到这里，相信的东西从什么变成了什么）。于是生成过程退化成"把 thesis 拆成需要确立的几个事实"，写出来自然是目录。
 

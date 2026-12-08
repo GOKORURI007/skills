@@ -4,7 +4,7 @@
 [![Node](https://img.shields.io/badge/node-%3E%3D20-339933)](https://nodejs.org)
 [![Tests](https://github.com/thePlannerIvan/planners-proposal/actions/workflows/validate.yml/badge.svg)](https://github.com/thePlannerIvan/planners-proposal/actions/workflows/validate.yml)
 
-**拿着零散 Brief 和调研材料，先和 AI 碰撞出站得住脚的策略判断，再生成一份可在线拖拽调页序、直接改字与划词批注的提案主线工作台。**
+**拿着零散 Brief 和调研材料，先和 AI 碰撞出站得住脚的策略判断，再在实时协作编辑器里拖拽调页序、直接改字与划词批注打磨提案主线。**
 
 > 作者：阿祖不看 TVC（小红书同名）· [demyth.info](https://demyth.info) · [Lawyif@163.com](mailto:Lawyif@163.com)
 
@@ -33,8 +33,8 @@
 
 | 你的当下需求 | 用哪个 Skill | 分工 |
 | --- | --- | --- |
-| 有 Brief 和参考资料，要先讨论策略方向、排出能说服人的 PPT 主线结构 | **本 Skill (`planners-proposal`)** | 专注“策略判断 + 主线结构 + 可编辑主线工作台 + 轻量来源出处” |
-| 已有确认的主线，或只需把资料写成适合做 PPT 的完整逐页正文与全面核查 | [`planners-bypage`](https://github.com/thePlannerIvan/planners-bypage) | 负责把每页主张扩写成逐页可见正文、配图并执行独立事实审计 |
+| 有 Brief 和参考资料，要先讨论策略方向、排出能说服人的 PPT 主线结构 | **本 Skill (`planners-proposal`)** | 专注“策略判断 + 主线结构 + 实时协作打磨 + 轻量来源出处” |
+| 已有确认的主线，或只需把资料写成适合做 PPT 的完整逐页正文与全面核查 | [`planners-bypage`](https://github.com/thePlannerIvan/planners-bypage) | 负责把每页主张扩写成逐页可见正文、配图并执行独立事实核查 |
 | 主线和逐页正文都定稿了，要做成可交付的商业信息图、SVG 画布或可编辑 PPTX | [`planners-board`](https://github.com/thePlannerIvan/planners-board) | 负责视觉编排、图表插槽与 PPTX / 矢量 PDF 导出 |
 | 只需要单点业务卡点的高强度头脑风暴，还不到排提案主线的阶段 | [`sparkling`](https://github.com/thePlannerIvan/sparkling) | 轻量高摩擦单点研讨（本 Skill 讨论阶段也会按需协同它） |
 
@@ -85,15 +85,15 @@ npx skills add https://github.com/thePlannerIvan/slide-copy --skill slide-copy -
 
 ### 活动工作区产物（`<Project>/.planners/`）
 
-- `storyline.md`：唯一提案主线工作稿（`planners-doc/2` 契约，见 [contracts/storyline.md](contracts/storyline.md)）
+- `storyline.md`：唯一提案主线纯净文档（`planners-doc/2` 契约，见 [contracts/storyline.md](contracts/storyline.md)）
 - `project-memory.md`：收敛判断、取舍边界与可选本地方法库引用记录
-- `source-index.json`：轻量来源台账（`source-index/2.1.0`，由 `planners-fact-check` 写入与校验）
+- `source-index.json`：轻量来源台账（Source Index，`source-index/2.1.0`，含可继承的分析结果 `verified_analysis`，由 `planners-fact-check` 的 `scripts/fact-check.mjs ledger` 写入与校验）
 
-*(说明：若工作环境装有本地可选方法库 `planners-method-wiki`，会在讨论阶段按需检索分析框架；未安装时自动跳过，不阻断任何主线流程。)*
+*(说明：若工作环境装有可选开源方法引擎 [`planners-methods`](https://github.com/thePlannerIvan/planners-methods) 且已绑定知识包，主线收敛前会优先按目录挑读相关方法页并带入避坑红线；未安装或未绑定时自动跳过，不设门禁、不阻断任何主线流程。)*
 
 ### CLI 与依赖解析
 
-- 模块解析器 `scripts/lib/planners-modules.mjs` 按顺序解析 `planners-note`、`planners-review-core` 与 `planners-fact-check`（优先 `$PLANNERS_MODULES_HOME/<name>` → 兄弟目录 → `$PLANNERS_MODULES_INSTALL_DIR` / `~/.planners-modules/<name>`；仅解析，不自动克隆）。
+- 模块解析器 `scripts/lib/planners-modules.mjs` 按顺序只读解析 `planners-note`、`planners-review-core` 与 `planners-fact-check`（`$PLANNERS_MODULES_HOME/<name>` → 祖先/分类目录 → `$PLANNERS_MODULES_INSTALL_DIR` / `~/.planners-modules/<name>` → `~/.agents|~/.codex|~/.claude|~/.gemini/config/skills/<name>`；不自动克隆）。
 
 ```bash
 # 检查依赖模组是否就位
@@ -132,7 +132,7 @@ npm run test:storyline
 ## 品牌边界、开源协议与商业合作
 
 - **许可协议**：以 [AGPL-3.0-only](LICENSE) 发布，可商业使用；修改版或通过网络提供的服务须公开对应源码。
-- **署名边界**：过程文档与工作台保留来源识别，默认不得写入客户最终提案或 PPT；详见 [NOTICE](NOTICE) 与 [TRADEMARK.md](TRADEMARK.md)。
+- **署名边界**：过程文档与审阅界面保留来源识别，默认不得写入客户最终提案或 PPT；详见 [NOTICE](NOTICE) 与 [TRADEMARK.md](TRADEMARK.md)。
 - **商业支持**：企业提案体系搭建、战略共创工作坊或闭源授权，请联系 `Lawyif@163.com` 或访问 [demyth.info](https://demyth.info)，详见 [COMMERCIAL.md](COMMERCIAL.md)。
 
 ## 相关项目
@@ -141,8 +141,9 @@ npm run test:storyline
 - [Planners Board](https://github.com/thePlannerIvan/planners-board) —— SVG / PPTX 制作与看图返修工作台
 - [Planners Note](https://github.com/thePlannerIvan/planners-note) —— 纯净无锚点 Markdown 协作编辑器
 - [Planners Fact Check](https://github.com/thePlannerIvan/planners-fact-check) —— 来源台账与独立事实核查底座
+- [Planners Methods](https://github.com/thePlannerIvan/planners-methods) —— 开源工作方法 Wiki 引擎与便携知识包（可选增强）
 - [Sparkling](https://github.com/thePlannerIvan/sparkling) · [Storytelling](https://github.com/thePlannerIvan/storytelling) · [Slide Copy](https://github.com/thePlannerIvan/slide-copy)
 
 ## English Summary
 
-Planners Proposal helps strategists turn scattered briefs and research into a coherent, evidence-grounded storyline before drafting full slides. It validates each slide's core claim and supporting logic, opens an anchor-free collaborative Markdown workbench for iterative refinement, and hands off cleanly to Planners Bypage.
+Planners Proposal helps strategists turn scattered briefs and research into a coherent, evidence-grounded storyline before drafting full slides. It validates each slide's core claim and supporting logic, opens an anchor-free collaborative Markdown editor for iterative refinement, and hands off cleanly to Planners Bypage.

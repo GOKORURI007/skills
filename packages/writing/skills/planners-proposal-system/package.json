@@ -1,7 +1,7 @@
 {
   "name": "planners-proposal",
   "version": "1.0.0",
-  "description": "项目策略共创、Storyline 与文字工作台打磨，轻量来源登记并交接 planners-bypage",
+  "description": "项目策略共创、Storyline 撰写与 Planners-note 实时审阅打磨，轻量来源登记并交接 planners-bypage",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {

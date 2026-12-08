@@ -35,7 +35,7 @@
       "expected_behavior_change": "沿用真实决定，按需查相关方法并组织证明路径，不强行凑讨论轮次。",
       "must_do": [
         "回查依据和边界",
-        "专业知识不足时查 Method Wiki，已有成果足够时沿用",
+        "专业知识不足时查 planners-methods 知识包，已有成果足够时沿用",
         "组织可展开主线"
       ],
       "must_not_do": [

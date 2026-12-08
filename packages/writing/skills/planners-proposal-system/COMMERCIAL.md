@@ -5,7 +5,7 @@ Planners Proposal（`planners-proposal`）在 AGPL-3.0 下开放源代码。AGPL
 可提供以下商业合作：
 
 - 企业私有部署与权限边界设计；
-- 企业提案流程、模板和 Method Wiki 适配；
+- 企业提案流程、模板和 Planners Methods 适配；
 - 私有插件、数据接口与增强模块；
 - 不适用 AGPL 义务的闭源商业授权；
 - 团队培训、工作流共创和提案系统咨询；
