@@ -10,6 +10,16 @@
 
 ---
 
+<p align="center">
+  <a href="https://demyth.info/skills/#planners-proposal" title="点击观看 1080p 有声完整产品演示">
+    <img src="https://demyth.info/skills/media/planners-proposal-preview-v1.webp" alt="Planners Proposal 产品交互演示：与 AI 聊透，定好每一页" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <em>与 AI 聊透，定好每一页：先对齐判断，再共创提案主线 · <a href="https://demyth.info/skills/#planners-proposal">观看 1080p 有声完整演示 ↗</a></em>
+</p>
+
 ## 一句话看懂：它帮你做什么
 
 做商业提案最怕“资料还没消化明白、核心方向还没对齐，AI 就迫不及待开始堆几千字正文、画整套 PPT”。
