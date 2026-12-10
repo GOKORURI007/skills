@@ -13,7 +13,7 @@ description: 共创商业提案策略主线（Storyline），或继续打磨并�
 - **可观察判据（Key Results）**：
   - `<Project>/.planners/storyline.md`：符合 [Storyline 契约](contracts/storyline.md)（`#` 章节、`##` 页、首段 `主张：`、2–3 条支撑；含事实或数据的页面须在页末 `>` 注明出处，封面、过渡与纯观点页由作者决定）。
   - `<Project>/.planners/project-memory.md`：清晰沉淀经用户拍板的核心判断、受众决策任务、取舍边界与采纳的 `planners-methods` 方法标识（`concept_id`）。
-  - `<Project>/.planners/source-index.json`：来源台账（Source Index）登记主要来源、四级来源等级 `provenance`（`primary` / `secondary` / `press` / `summary`，以一手或二手来源定论，`summary` 仅作检索线索）、已读/未读盲区与分析箱可继承的分析结果（`verified_analysis`），校验无错并盖章。
+  - `<Project>/.planners/source-index.json`：来源台账（Source Index，`source-index/3.0.0`，只读兼容 `2.1.0`）登记主要来源、血统式三值来源等级 `provenance`（`source` 原始输入资料 / `verified_derived` 经分析箱门禁核验并配对 `verified_analysis` 的加工产物 / `unverified_summary` 无原件摘要，仅作检索线索、严禁作结论证据）、已读/未读盲区与分析箱可继承的分析结果（`verified_analysis`），校验无错并盖章。
   - **交付边界**：本阶段聚焦策略判断与单页主张链；逐页完整可见正文与全面独立事实核查由 `planners-bypage` 承接。
 
 ## 工具（Tools）
@@ -43,7 +43,7 @@ description: 共创商业提案策略主线（Storyline），或继续打磨并�
 ### 主线步骤
 
 1. **读懂资料与轻量建账**
-   - 读完项目 Brief 与核心调研材料，按 `planners-fact-check` 分支 A 运行 `fact-check.mjs ledger` 生成或更新 `<Project>/.planners/source-index.json`（承接 `planners-quali-box` / `planners-quanti-box` 成果时用 `ledger import-analysis` 挂载 `verified_analysis` 并继承上游盲区与来源等级上限），最后运行 `fact-check.mjs ledger validate --strict-files --stamp`。
+   - 读完项目 Brief 与核心调研材料，按 `planners-fact-check` 分支 A 运行 `fact-check.mjs ledger` 生成或更新 `<Project>/.planners/source-index.json`（承接 `planners-quali-box` / `planners-quanti-box` 成果时用 `ledger import-analysis` 挂载 `verified_analysis`，按最差兜底签发 `verified_derived` 或 `unverified_summary` 并跨多层递归继承上游盲区），最后运行 `fact-check.mjs ledger validate --strict-files --stamp`。
    - **完成判据**：`fact-check.mjs ledger validate --strict-files` 退出码为 `0`，且已向用户对齐关键事实边界与全部盲区。
 2. **高摩擦研讨、记忆沉淀与方向确认**
    - **先查方法库（强提醒，不设门禁）**：收敛主线前运行 `<M>` 目录检索（`planners-methods/scripts/methods.mjs list --applies-to proposal --optional --text`），按领域和摘要挑 **3–5 篇**读全文并将避坑红线带入研讨（未安装或未绑定时自动跳过；方法页不替代当次项目一手事实）。

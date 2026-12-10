@@ -18,13 +18,14 @@ const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 assert(!existsSync(retiredWrapper), '已退役的薄包装 scripts/validate-source-index.mjs 不应继续存在');
 const skill = readFileSync(skillPath, 'utf8');
 for (const forbidden of [
-  'derived', 'unverified', 'planners-source-index', 'planners-modules-install',
+  '`primary`', '`secondary`', '`press`', '`summary`', '`derived`', '`unverified`',
+  '四级来源等级', 'planners-source-index', 'planners-modules-install',
   'source-index.mjs', 'validate-source-index.mjs',
 ]) {
   assert(!skill.includes(forbidden), `SKILL.md 不应残留过期内容：${forbidden}`);
 }
 for (const required of [
-  'primary', 'secondary', 'press', 'summary',
+  'source-index/3.0.0', '`source`', '`verified_derived`', '`unverified_summary`',
   'fact-check.mjs', 'ledger', 'import-analysis', 'verified_analysis', 'planners-fact-check',
 ]) {
   assert(skill.includes(required), `SKILL.md 必须包含：${required}`);
@@ -64,15 +65,15 @@ try {
   };
 
   const makeIndex = (overrides = {}, sourceOverrides = {}) => ({
-    contract_version: 'source-index/2.1.0',
+    contract_version: 'source-index/3.0.0',
     source_root: '.',
     index_sha256: null,
     sources: [{
       source_id: 'src-interview-01',
       origin: { path: 'interview.md', sha256: sha(sourceDoc), bytes: sourceDoc.length },
       kind: 'document',
-      provenance: 'primary',
-      role: '核心一手访谈记录',
+      provenance: 'source',
+      role: '核心原始访谈记录',
       audit_layer: {
         mode: 'source_file', path: null, sha256: null,
         derived_from_sha256: null, snapshot_sha256: null, method: null, anchor_marks: null,
@@ -87,24 +88,42 @@ try {
     ...overrides,
   });
 
-  // Positive cases: all four canonical provenance levels
-  for (const level of ['primary', 'secondary', 'press', 'summary']) {
+  // Positive cases: canonical source_file provenance levels under 3.0.0
+  for (const level of ['source', 'unverified_summary']) {
     const out = runValidator(makeIndex({}, { provenance: level }), 0);
     assert(out.valid === true, `合法 provenance=${level} 应通过校验`);
   }
 
-  // Negative cases: retired enum values, missing provenance, missing blind_spots
+  // Legacy 2.1.0 read-compat: maps primary/secondary/press -> source, summary -> unverified_summary with warning
+  for (const legacyProv of ['primary', 'secondary', 'press', 'summary']) {
+    const out = runValidator(makeIndex({ contract_version: 'source-index/2.1.0' }, { provenance: legacyProv }), 0);
+    assert(out.valid === true, `旧版 2.1.0 provenance=${legacyProv} 只读校验应兼容通过`);
+    assert(out.warnings.some((w) => w.code === 'deprecated_provenance_enum'),
+      `旧版 2.1.0 provenance=${legacyProv} 必须发出 deprecated_provenance_enum 警告，实际：${JSON.stringify(out.warnings)}`);
+  }
+
+  // Negative cases: 2.1.0 legacy enums rejected on 3.0.0, retired enum values, verified_derived without verified_analysis, missing provenance, missing blind_spots
+  for (const legacyOn30 of ['primary', 'secondary', 'press', 'summary']) {
+    const out = runValidator(makeIndex({}, { provenance: legacyOn30 }), 1);
+    assert(out.errors.some((e) => e.code === 'invalid_provenance_enum'),
+      `3.0.0 下的旧枚举 provenance=${legacyOn30} 必须被 invalid_provenance_enum 拦截，实际：${JSON.stringify(out.errors)}`);
+  }
+
   for (const badProv of ['derived', 'unverified']) {
     const out = runValidator(makeIndex({}, { provenance: badProv }), 1);
     assert(out.errors.some((e) => e.code === 'enum'),
       `过期 provenance=${badProv} 必须被 enum 拦截，实际：${JSON.stringify(out.errors)}`);
   }
 
+  const badDerived = runValidator(makeIndex({}, { provenance: 'verified_derived' }), 1);
+  assert(badDerived.errors.some((e) => e.code === 'verified_derived_requires_verified_analysis'),
+    `非 verified_analysis 使用 verified_derived 必须拦截，实际：${JSON.stringify(badDerived.errors)}`);
+
   const missingProvDoc = makeIndex();
   delete missingProvDoc.sources[0].provenance;
   const missingProvOut = runValidator(missingProvDoc, 1);
   assert(missingProvOut.errors.some((e) => e.code === 'provenance_required'),
-    `2.1.0 缺 provenance 必须报 provenance_required，实际：${JSON.stringify(missingProvOut.errors)}`);
+    `3.0.0 缺 provenance 必须报 provenance_required，实际：${JSON.stringify(missingProvOut.errors)}`);
 
   const partialMissingBlind = makeIndex({}, {
     coverage: { status: 'partial', read_scope: '仅前两节', reason: '节选', impact_if_incomplete: '后半部分未核', counts: null },
@@ -113,7 +132,7 @@ try {
   assert(blindOut.errors.some((e) => e.code === 'blind_spot_missing'),
     `partial 缺 blind_spots 必须报 blind_spot_missing，实际：${JSON.stringify(blindOut.errors)}`);
 
-  // 4. verified_analysis import-analysis: inherits upstream provenance ceiling and blind_spots[]
+  // 4. verified_analysis import-analysis: signs verified_derived and inherits blind_spots[]
   const analysisDir = join(temp, 'quanti-run');
   const rawDir = join(analysisDir, 'raw');
   mkdirSync(rawDir, { recursive: true });
@@ -126,7 +145,7 @@ try {
     '--path', 'panel.csv',
     '--kind', 'workbook',
     '--role', '复购原始面板',
-    '--provenance', 'secondary',
+    '--provenance', 'source',
     '--coverage', 'sampled',
     '--read-scope', '华东 200 样本',
     '--gap-scope', '华南与华北样本未采集',
@@ -153,18 +172,20 @@ try {
     '--from-analysis', analysisDir,
     '--stamp', '--strict-files',
   ], 0);
-  assert(imported.ok === true && imported.provenance === 'secondary' && imported.inherited_blind_spots === 1,
-    `import-analysis 应继承 secondary 上限与 1 条盲区，实际：${JSON.stringify(imported)}`);
+  assert(imported.ok === true && imported.provenance === 'verified_derived' && imported.inherited_blind_spots === 1,
+    `import-analysis 应签发 verified_derived 与继承 1 条盲区，实际：${JSON.stringify(imported)}`);
 
   const validatedProposalIdx = runLedger(['validate', proposalIdx, '--strict-files'], 0);
   assert(validatedProposalIdx.valid === true, '导入 verified_analysis 后的提案台账必须通过 strict-files 校验');
   const proposalDoc = JSON.parse(readFileSync(proposalIdx, 'utf8'));
+  assert(proposalDoc.contract_version === 'source-index/3.0.0', '提案台账必须写入 source-index/3.0.0');
   const vaEntry = proposalDoc.sources.find((s) => s.source_id === 'va-quanti-repurchase');
   assert(vaEntry?.audit_layer?.mode === 'verified_analysis', '导入条目必须为 verified_analysis 模式');
+  assert(vaEntry?.provenance === 'verified_derived', '导入条目血统等级必须为 verified_derived');
   assert(proposalDoc.blind_spots.some((b) => b.gap_scope === '华南与华北样本未采集'),
     '上游盲区 gap_scope 必须完整继承至提案台账');
 
-  pass('Proposal 来源索引：薄包装已退役、迁移至 fact-check.mjs ledger 与 verified_analysis 继承正反例全过');
+  pass('Proposal 来源索引：source-index/3.0.0（只读兼容 2.1.0）、fact-check.mjs ledger 与 verified_analysis 继承正反例全过');
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

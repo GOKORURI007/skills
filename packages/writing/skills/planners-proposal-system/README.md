@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://demyth.info/skills/#planners-proposal" title="点击观看 1080p 有声完整产品演示">
-    <img src="https://demyth.info/skills/media/planners-proposal-preview-v1.webp" alt="Planners Proposal 产品交互演示：与 AI 聊透，定好每一页" width="100%" />
+    <img src="https://demyth.info/skills/media/planners-proposal-preview-v1.webp?v=2" alt="Planners Proposal 产品交互演示：与 AI 聊透，定好每一页" width="100%" />
   </a>
 </p>
 
@@ -28,7 +28,7 @@
 
 ```text
 零散 Brief / 行业报告 / 访谈或定量结论
-  → 1. 读懂材料并建轻量来源台账（分清一手实锤、二手转述与未读盲区）
+  → 1. 读懂材料并建轻量来源台账（分清原始输入资料、核验分析产物、无原件摘要与未读盲区）
   → 2. 高摩擦策略研讨与叙事编排，锤炼每页主张与逻辑推进链
   → 3. 在实时协作编辑器中打磨（可拖拽左侧大纲调页序、直接改字、划词批注 + 红绿修订）
   → 4. 确认主线定稿后，交接下游展开逐页 PPT 完整正文与全面核查
@@ -97,7 +97,7 @@ npx skills add https://github.com/thePlannerIvan/slide-copy --skill slide-copy -
 
 - `storyline.md`：唯一提案主线纯净文档（`planners-doc/2` 契约，见 [contracts/storyline.md](contracts/storyline.md)）
 - `project-memory.md`：收敛判断、取舍边界与可选本地方法库引用记录
-- `source-index.json`：轻量来源台账（Source Index，`source-index/2.1.0`，含可继承的分析结果 `verified_analysis`，由 `planners-fact-check` 的 `scripts/fact-check.mjs ledger` 写入与校验）
+- `source-index.json`：轻量来源台账（Source Index，`source-index/3.0.0`，只读兼容 `2.1.0`，含可继承的分析结果 `verified_analysis`，由 `planners-fact-check` 的 `scripts/fact-check.mjs ledger` 写入与校验）
 
 *(说明：若工作环境装有可选开源方法引擎 [`planners-methods`](https://github.com/thePlannerIvan/planners-methods) 且已绑定知识包，主线收敛前会优先按目录挑读相关方法页并带入避坑红线；未安装或未绑定时自动跳过，不设门禁、不阻断任何主线流程。)*
 
