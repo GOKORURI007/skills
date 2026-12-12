@@ -1,11 +1,12 @@
 /**
  * 纯无锚点 Markdown 大纲与块解析器（单次扫描，零外部依赖）。
  *
- * 供 Proposal（以及同类 deck 协议）进程内直接解析文档头、`#` 章节、`##` 页、
- * `###`–`######` 小节、列表支撑、代码块围栏与页末连续 `>` 出处，不写入也不依赖磁盘块锚点。
+ * 供 Bypage 与 Proposal 进程内直接解析文档头、`#` 章节、`##` 页、
+ * `###`–`######` 小节、列表、图片、表格、代码块围栏与页末连续 `>` 出处，
+ * 不写入也不依赖磁盘块锚点（同时兼容读取过渡期行尾旧锚点）。
  */
-import { existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, realpathSync, statSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
 
 export const VERSION = 'planners-doc/2';
 
@@ -33,8 +34,8 @@ const TABLE_DELIMITER_RE = /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$/
 const HR_RE = /^(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/;
 const RAW_HTML_RE = /^<([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^>]*)?\/?>/;
 const SETEXT_RE = /^=+\s*$/;
-const TRAILING_LEGACY_ANCHOR_RE = /[ \t]*<!--\s*b:[0-9a-f]{6,12}\s*-->[ \t]*$/;
-const LEGACY_ANCHOR_ONLY_RE = /^[ \t]*<!--\s*b:[0-9a-f]{6,12}\s*-->[ \t]*$/;
+const TRAILING_LEGACY_ANCHOR_RE = /[ \t]*<!--\s*(b:[0-9a-f]{6,12})\s*-->[ \t]*$/;
+const LEGACY_ANCHOR_ONLY_RE = /^[ \t]*<!--\s*(b:[0-9a-f]{6,12})\s*-->[ \t]*$/;
 
 const BLOCK_TAGS = new Set([
   'address', 'article', 'aside', 'blockquote', 'canvas', 'details', 'div', 'dl', 'fieldset',
@@ -45,7 +46,56 @@ const BLOCK_TAGS = new Set([
 
 const KNOWN_FRONT_KEYS = ['contract', 'doc', 'project'];
 
-const stripInlineCode = (line) => String(line ?? '').replace(/`+[^`]*`+/g, (m) => ' '.repeat(m.length));
+/** 用空格遮罩等长反引号包裹的行内代码片段（支持双反引号等嵌套写法）。 */
+export function stripInlineCode(text) {
+  const str = String(text ?? '');
+  let out = '';
+  let i = 0;
+  while (i < str.length) {
+    if (str[i] !== '`') {
+      out += str[i];
+      i += 1;
+      continue;
+    }
+    let openLen = 0;
+    while (i + openLen < str.length && str[i + openLen] === '`') openLen += 1;
+    let j = i + openLen;
+    let closeStart = -1;
+    while (j < str.length) {
+      if (str[j] !== '`') {
+        j += 1;
+        continue;
+      }
+      let runLen = 0;
+      while (j + runLen < str.length && str[j + runLen] === '`') runLen += 1;
+      if (runLen === openLen) {
+        closeStart = j;
+        break;
+      }
+      j += runLen;
+    }
+    if (closeStart !== -1) {
+      out += ' '.repeat(closeStart + openLen - i);
+      i = closeStart + openLen;
+    } else {
+      out += str.slice(i, i + openLen);
+      i += openLen;
+    }
+  }
+  return out;
+}
+
+/** 提取非行内代码中的标准 Markdown 图片引用。 */
+export function imageReferences(raw) {
+  const probe = stripInlineCode(raw);
+  return [...probe.matchAll(IMAGE_RE)]
+    .map((match) => ({
+      alt: match[1] ?? '',
+      path: (match[2] ?? match[3] ?? '').trim(),
+      title: match[4] ?? '',
+    }))
+    .filter((reference) => reference.path !== '');
+}
 
 function extractLegacyAnchorSuffix(line) {
   const probe = stripInlineCode(line);
@@ -58,7 +108,7 @@ function extractLegacyAnchorSuffix(line) {
 }
 
 /** 解析 YAML frontmatter 值（支持双引号转义、单引号双写转义与末尾注释）。 */
-function parseYamlScalar(raw) {
+export function parseYamlScalar(raw) {
   const trimmed = raw.trim();
   if (!trimmed) return { ok: true, value: '' };
 
@@ -108,6 +158,12 @@ function parseYamlScalar(raw) {
     return { ok: false };
   }
 
+  if (trimmed.startsWith('#')) return { ok: true, value: '' };
+  for (let i = 1; i < trimmed.length; i += 1) {
+    if (trimmed[i] === '#' && (trimmed[i - 1] === ' ' || trimmed[i - 1] === '\t')) {
+      return { ok: true, value: trimmed.slice(0, i).trimEnd() };
+    }
+  }
   return { ok: true, value: trimmed };
 }
 
@@ -206,7 +262,7 @@ export function parseMarkdownOutline(raw, options = {}) {
   const blockLabel = (block) => {
     if (!block) return null;
     if (block.structural && block.level === 2 && block.ownPage) return `页「${block.ownPage.title}」`;
-    return `第 ${block.index} 块（${TYPE_NAMES[block.type] ?? block.type}）`;
+    return block.anchor ?? `第 ${block.index} 块（${TYPE_NAMES[block.type] ?? block.type}）`;
   };
 
   const addBlock = (block) => {
@@ -237,7 +293,9 @@ export function parseMarkdownOutline(raw, options = {}) {
         block: `第 ${state.page ? state.page.blocks.length + 1 : state.blocks.length + 1} 块（代码）`,
       });
     } else if (block.type !== 'code') {
-      block.lines[block.lines.length - 1] = extractLegacyAnchorSuffix(block.lines[block.lines.length - 1]).line;
+      const stripped = extractLegacyAnchorSuffix(block.lines[block.lines.length - 1]);
+      block.lines[block.lines.length - 1] = stripped.line;
+      if (stripped.anchor) block.anchor = stripped.anchor;
     }
     return addBlock(block);
   };
@@ -248,7 +306,9 @@ export function parseMarkdownOutline(raw, options = {}) {
 
   const recordHeading = (level, rawLine, lineNo) => {
     const match = rawLine.match(HEADING_RE);
-    const title = extractLegacyAnchorSuffix(match[2].trim()).line.trim();
+    const titleStripped = extractLegacyAnchorSuffix(match[2].trim());
+    const title = titleStripped.line.trim();
+    const lineStripped = extractLegacyAnchorSuffix(rawLine);
     if (title === '') {
       pushError('heading_empty', `${'#'.repeat(level)} 标题不能为空`, { line: lineNo, page: pageLabel() });
     }
@@ -260,7 +320,8 @@ export function parseMarkdownOutline(raw, options = {}) {
       structural,
       startLine: lineNo,
       endLine: lineNo,
-      lines: [extractLegacyAnchorSuffix(rawLine).line],
+      lines: [lineStripped.line],
+      ...(lineStripped.anchor ? { anchor: lineStripped.anchor } : {}),
     };
     block.raw = block.lines.join('\n');
 
@@ -364,8 +425,13 @@ export function parseMarkdownOutline(raw, options = {}) {
       continue;
     }
 
-    if (LEGACY_ANCHOR_ONLY_RE.test(line)) {
+    const anchorOnly = line.match(LEGACY_ANCHOR_ONLY_RE);
+    if (anchorOnly) {
       closeOpen();
+      const prev = state.blocks.at(-1);
+      if (prev && !prev.anchor && prev.endLine + 1 === lineNo) {
+        prev.anchor = anchorOnly[1];
+      }
       continue;
     }
 
@@ -449,9 +515,16 @@ export function parseMarkdownOutline(raw, options = {}) {
       continue;
     }
 
-    if (IMAGE_ONLY_RE.test(trimmed)) {
+    const imageProbe = extractLegacyAnchorSuffix(trimmed);
+    if (IMAGE_ONLY_RE.test(imageProbe.line.trim())) {
       closeOpen();
-      addBlock({ type: 'image', startLine: lineNo, endLine: lineNo, lines: [line] });
+      addBlock({
+        type: 'image',
+        startLine: lineNo,
+        endLine: lineNo,
+        lines: [extractLegacyAnchorSuffix(line).line],
+        ...(imageProbe.anchor ? { anchor: imageProbe.anchor } : {}),
+      });
       continue;
     }
 
@@ -522,6 +595,13 @@ export function parseMarkdownOutline(raw, options = {}) {
   }
 
   if (docDir && checkImages) {
+    const rootDir = resolve(docDir);
+    let realRoot = null;
+    try {
+      realRoot = realpathSync(rootDir);
+    } catch {
+      realRoot = null;
+    }
     for (const block of state.blocks) {
       if (block.type === 'code') continue;
       const probeRaw = stripInlineCode(block.raw);
@@ -532,7 +612,7 @@ export function parseMarkdownOutline(raw, options = {}) {
         seenImages.add(target);
         const lineOffset = (probeRaw.slice(0, match.index).match(/\n/g) ?? []).length;
         const line = block.startLine + lineOffset;
-        if (/^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|\/\/|\/)/.test(target)) {
+        if (/^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|\/\/|\/|\\|~)/.test(target)) {
           pushError('image_not_relative', `图片必须用相对路径，实际是 ${JSON.stringify(target)}`, {
             line,
             page: pageLabel(block.page),
@@ -540,7 +620,15 @@ export function parseMarkdownOutline(raw, options = {}) {
           });
           continue;
         }
-        const absolute = resolve(docDir, target);
+        const absolute = resolve(rootDir, target);
+        if (!absolute.startsWith(rootDir + sep)) {
+          pushError('image_outside_doc_dir', `图片相对路径不得越出文档所在目录：${target}`, {
+            line,
+            page: pageLabel(block.page),
+            block: blockLabel(block),
+          });
+          continue;
+        }
         if (!existsSync(absolute)) {
           pushError('image_missing', `图片不存在：${target}（解析为 ${absolute}）`, {
             line,
@@ -553,6 +641,20 @@ export function parseMarkdownOutline(raw, options = {}) {
             page: pageLabel(block.page),
             block: blockLabel(block),
           });
+        } else if (realRoot) {
+          let realFile = null;
+          try {
+            realFile = realpathSync(absolute);
+          } catch {
+            realFile = null;
+          }
+          if (!realFile || !realFile.startsWith(realRoot + sep)) {
+            pushError('image_outside_doc_dir', `图片路径通过符号链接越出文档所在目录：${target}`, {
+              line,
+              page: pageLabel(block.page),
+              block: blockLabel(block),
+            });
+          }
         }
       }
     }

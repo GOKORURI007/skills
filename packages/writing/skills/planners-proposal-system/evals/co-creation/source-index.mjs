@@ -185,7 +185,7 @@ try {
   assert(proposalDoc.blind_spots.some((b) => b.gap_scope === '华南与华北样本未采集'),
     '上游盲区 gap_scope 必须完整继承至提案台账');
 
-  pass('Proposal 来源索引：source-index/3.0.0（只读兼容 2.1.0）、fact-check.mjs ledger 与 verified_analysis 继承正反例全过');
+  pass('Proposal 来源台账：source-index/3.0.0（只读兼容 2.1.0）、fact-check.mjs ledger 与 verified_analysis 继承正反例全过');
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

@@ -20,6 +20,47 @@ test('validate-storyline-doc.mjs --help is informative and exits 0', () => {
   assert.match(res.stdout, /--help/);
   assert.match(res.stdout, /page_claim_missing/);
   assert.match(res.stdout, /page_support_missing/);
+  assert.match(res.stdout, /纯净文档/);
+  assert.equal(res.stdout.includes('工作' + '稿'), false, '--help must not use retired working-draft term');
+});
+
+test('planners-proposal active docs, evals, and CLI scripts contain zero forbidden glossary terms', () => {
+  const skillRoot = resolve(HERE, '..');
+  const targets = [
+    'SKILL.md',
+    'README.md',
+    'CONTRIBUTING.md',
+    'contracts/storyline.md',
+    'references/architecture.md',
+    'templates/storyline.md',
+    'docs/adr/0001-pure-markdown-storyline-protocol-and-deferred-full-audit.md',
+    'evals/runbook.md',
+    'evals/evals.json',
+    'scripts/validate-storyline-doc.mjs',
+    'agents/openai.yaml',
+  ];
+  const forbidden = [
+    '工作' + '稿',
+    '来源' + '索引',
+    '源' + '索引',
+    '审计' + '底账',
+    '来源' + '底账',
+    '审阅' + '页',
+    '修订' + '页',
+    'Storyline ' + '工作台',
+    '核查' + '工作台',
+    '护' + '栏',
+    '防' + '线',
+    '项目' + '身份证',
+    '账' + '本',
+  ];
+  for (const rel of targets) {
+    const abs = join(skillRoot, rel);
+    const content = readFileSync(abs, 'utf8');
+    for (const term of forbidden) {
+      assert.equal(content.includes(term), false, `${rel} contains forbidden term "${term}"`);
+    }
+  }
 });
 
 test('validate-storyline-doc.mjs has zero spawnSync or planners-note dependency', () => {

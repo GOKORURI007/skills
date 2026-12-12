@@ -15,7 +15,7 @@ const HELP_TEXT = `用法：
   node validate-storyline-doc.mjs --help
 
 参数：
-  <storyline.md>   待校验的 Storyline 工作稿（planners-doc/2，doc: storyline）
+  <storyline.md>   待校验的提案主线纯净文档（planners-doc/2，doc: storyline）
   --text           以可读文本逐条打印告警与错误（默认输出 JSON 回执）
   -h, --help       显示本帮助信息并退出
 
