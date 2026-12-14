@@ -1,19 +1,16 @@
-"""Unified N >= 1 intake for planners-board (Markdown, by-page.md, image folder, or --title)."""
+"""Unified strict declarative N >= 1 intake for planners-board (by-page.md, pages.json, image folder, or --title)."""
 import copy
 from html import escape
 import json
 import mimetypes
 import os
 from pathlib import Path
-import posixpath
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unicodedata
-import zipfile
-from xml.etree import ElementTree as ET
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
@@ -22,6 +19,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 from board_store import (
     CONTENT_REL,
     MANIFEST_REL,
+    PNG,
     SOURCE_ASSETS_REL,
     StoreError,
     VIEW,
@@ -29,7 +27,6 @@ from board_store import (
     _require_project_root,
     atomic,
     create_revision,
-    digest as store_digest,
     encoded,
     ensure as ensure_store,
     initialize as initialize_store,
@@ -39,27 +36,38 @@ from board_store import (
     view_bytes,
 )
 from lib.canvas_frame import Canvas, project_frame
-from lib.common import assert_written_artifact, image_dimensions, node_binary, sha256_bytes, sha256_file
+from lib.common import (
+    ALLOWED_IMAGE_EXTENSIONS,
+    assert_written_artifact,
+    image_dimensions,
+    node_binary,
+    sha256_bytes,
+    sha256_file,
+)
 from lib.doc_assets import (
-    default_manifest_path,
+    IMAGE_REF_RE,
     is_relative_asset_path,
     mask_markdown_non_prose,
     real_path_inside,
     resolve_inside,
-    validate_doc_assets_manifest,
 )
-from lib.planners_modules import module_script, resolve_module
+from lib.guards import manuscript_text
+from lib.planners_modules import module_script
 
-W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
-R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-PR_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
-WP_NS = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
-IMAGE_RE = re.compile(r"!\[([^\]]*)\]\((<[^>]+>|[^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\)")
-IMAGE_SUFFIXES = {
-    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".svg", ".avif", ".heic", ".heif",
-}
+IMAGE_RE = IMAGE_REF_RE
+IMAGE_SUFFIXES = frozenset(ALLOWED_IMAGE_EXTENSIONS)
 _DOC_ANCHOR_RE = re.compile(r"\n?<!--\s*b:[A-Za-z0-9_.-]+\s*-->[ \t]*")
+_HEADING_RE = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*))?[ \t]*$")
+_FENCE_OPEN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+_FENCE_CLOSE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*$")
+_QUOTE_RE = re.compile(r"^[ \t]*>")
+_CALLOUT_RE = re.compile(r"^\[![A-Za-z0-9_-]+\]")
+_SUPPORTED_INPUTS = (
+    "by-page.md (contract: planners-doc/2, doc: by-page)",
+    "pages.json",
+    "image-folder",
+    "--title",
+)
 
 
 def _image_name_key(name):
@@ -206,91 +214,23 @@ def _normalize_markdown(source, writer):
             raise ValueError(f"Markdown image path escapes source directory: {ref}")
         if (candidate.exists() or candidate.is_symlink()) and not real_path_inside(source, candidate):
             raise ValueError(f"Markdown image path escapes source directory: {ref}")
-        if not candidate.is_file():
+        if not candidate.exists():
             raise ValueError(f"Markdown image is missing: {ref}")
+        if not candidate.is_file():
+            raise ValueError(f"Markdown image is not a regular file: {ref}")
         if not real_path_inside(source, candidate):
             raise ValueError(f"Markdown image path escapes source directory: {ref}")
-        asset = writer.add(candidate.read_bytes(), candidate.suffix, ref, alt, "markdown")
+        if candidate.stat().st_size <= 0:
+            raise ValueError(f"Markdown image is empty (0 bytes): {ref}")
+        raw_bytes = candidate.read_bytes()
+        if not raw_bytes:
+            raise ValueError(f"Markdown image is empty (0 bytes): {ref}")
+        asset = writer.add(raw_bytes, candidate.suffix, ref, alt, "markdown")
         normalized = Path(asset["normalized_path"])
         rel = os.path.relpath(writer.project_root / normalized, writer.output_root).replace(os.sep, "/")
         return f"![{alt}]({rel})"
 
     return _replace_markdown_images(text, replace, mask_frontmatter=True)
-
-
-def _resolve_docx_package_member(target, target_mode=""):
-    if not target or str(target_mode or "").strip().lower() == "external":
-        return None
-    clean = str(target).replace("\\", "/").strip()
-    if not clean:
-        return None
-    if clean.startswith("/"):
-        member = posixpath.normpath(clean.lstrip("/"))
-    else:
-        member = posixpath.normpath(posixpath.join("word", clean))
-    if member in ("", ".", "..") or member.startswith("../"):
-        return None
-    return member
-
-
-def _find_docx_blip_alt(paragraph, blip_node, parent_map):
-    cur = parent_map.get(blip_node)
-    while cur is not None:
-        doc_pr = cur.find(f"./{{{WP_NS}}}docPr")
-        if doc_pr is None and cur.tag != f"{{{W_NS}}}p":
-            doc_pr = cur.find(f".//{{{WP_NS}}}docPr")
-        if doc_pr is not None:
-            return doc_pr.attrib.get("descr") or doc_pr.attrib.get("name") or ""
-        if cur is paragraph:
-            break
-        cur = parent_map.get(cur)
-    fallback = paragraph.find(f".//{{{WP_NS}}}docPr")
-    return (fallback.attrib.get("descr") or fallback.attrib.get("name") or "") if fallback is not None else ""
-
-
-def _normalize_docx(source, writer):
-    lines = []
-    with zipfile.ZipFile(source) as archive:
-        archive_names = set(archive.namelist())
-        rels_root = ET.fromstring(archive.read("word/_rels/document.xml.rels"))
-        rels = {
-            rel.attrib.get("Id"): (rel.attrib.get("Target", ""), rel.attrib.get("TargetMode", ""))
-            for rel in rels_root.findall(f"{{{PR_NS}}}Relationship")
-        }
-        document = ET.fromstring(archive.read("word/document.xml"))
-        body = document.find(f"{{{W_NS}}}body")
-        if body is None:
-            raise ValueError("DOCX has no document body")
-        for paragraph in body.iterfind(f".//{{{W_NS}}}p"):
-            style = paragraph.find(f"./{{{W_NS}}}pPr/{{{W_NS}}}pStyle")
-            style_name = style.attrib.get(f"{{{W_NS}}}val", "") if style is not None else ""
-            parent_map = {child: parent for parent in paragraph.iter() for child in parent}
-            pieces = []
-            for node in paragraph.iter():
-                if node.tag == f"{{{W_NS}}}t" and node.text:
-                    pieces.append(node.text)
-                elif node.tag == f"{{{A_NS}}}blip":
-                    rid = node.attrib.get(f"{{{R_NS}}}embed")
-                    target, target_mode = rels.get(rid, ("", ""))
-                    member = _resolve_docx_package_member(target, target_mode)
-                    if not member or member not in archive_names:
-                        continue
-                    data = archive.read(member)
-                    alt = _find_docx_blip_alt(paragraph, node, parent_map)
-                    asset = writer.add(data, Path(member).suffix, target, alt, "docx")
-                    normalized = Path(asset["normalized_path"])
-                    rel = os.path.relpath(writer.project_root / normalized, writer.output_root).replace(os.sep, "/")
-                    pieces.append(f"\n\n![{alt}]({rel})\n\n")
-            content = "".join(pieces).strip()
-            if not content:
-                continue
-            heading = re.match(r"Heading\s*([1-6])", style_name, re.I)
-            if heading:
-                content = f"{'#' * int(heading.group(1))} {content}"
-            elif style_name.lower() == "title":
-                content = f"# {content}"
-            lines.append(content)
-    return "\n\n".join(lines).strip() + "\n"
 
 
 def _write_asset_manifest(output_root, writer, *, source_type, original_source, normalized_source):
@@ -310,7 +250,7 @@ def _write_asset_manifest(output_root, writer, *, source_type, original_source, 
 
 
 def _parse_frontmatter(raw_text):
-    text = raw_text.replace("\r\n", "\n")
+    text = raw_text.lstrip("\ufeff").replace("\r\n", "\n")
     if not text.startswith("---\n"):
         return None, text
     end = text.find("\n---\n", 4)
@@ -325,27 +265,81 @@ def _parse_frontmatter(raw_text):
     return meta, text[end + 5:]
 
 
+def _is_callout_block(block_lines):
+    for line in block_lines:
+        body = _QUOTE_RE.sub("", line, count=1).strip()
+        if body:
+            return _CALLOUT_RE.match(body) is not None
+    return False
+
+
 def _split_trailing_sources(page_lines):
-    end = len(page_lines)
-    while end > 0 and not page_lines[end - 1].strip():
-        end -= 1
-    first_quote = end
-    idx = end - 1
-    saw_quote = False
-    while idx >= 0:
-        line = page_lines[idx]
-        if line.lstrip().startswith(">"):
-            saw_quote = True
-            first_quote = idx
-            idx -= 1
-        elif not line.strip() and saw_quote:
-            idx -= 1
+    """Extract contiguous trailing non-Callout blockquote blocks outside code fences (matches planners-bypage check)."""
+    blocks = []
+    open_block = None
+    open_fence = None  # (char, length, start_idx)
+
+    def flush():
+        nonlocal open_block
+        if open_block is not None:
+            blocks.append(open_block)
+            open_block = None
+
+    for idx, line in enumerate(page_lines):
+        if open_fence is not None:
+            close_m = _FENCE_CLOSE_RE.match(line)
+            if close_m and close_m.group(1)[0] == open_fence[0] and len(close_m.group(1)) >= open_fence[1]:
+                blocks.append(
+                    {"type": "code", "start": open_fence[2], "lines": page_lines[open_fence[2] : idx + 1]}
+                )
+                open_fence = None
+            continue
+        if not line.strip():
+            flush()
+            continue
+        fence_m = _FENCE_OPEN_RE.match(line)
+        if fence_m and not (fence_m.group(1)[0] == "`" and "`" in fence_m.group(2)):
+            flush()
+            open_fence = (fence_m.group(1)[0], len(fence_m.group(1)), idx)
+            continue
+        if _HEADING_RE.match(line):
+            flush()
+            blocks.append({"type": "heading", "start": idx, "lines": [line]})
+            continue
+        if open_block is None:
+            open_block = {
+                "type": "quote" if _QUOTE_RE.match(line) else "text",
+                "start": idx,
+                "lines": [line],
+            }
+        else:
+            open_block["lines"].append(line)
+            if not _QUOTE_RE.match(line):
+                open_block["type"] = "text"
+
+    if open_fence is not None:
+        blocks.append({"type": "code", "start": open_fence[2], "lines": page_lines[open_fence[2] :]})
+    flush()
+
+    first_source_block = len(blocks)
+    for b_idx in range(len(blocks) - 1, -1, -1):
+        blk = blocks[b_idx]
+        if blk["type"] == "quote" and not _is_callout_block(blk["lines"]):
+            first_source_block = b_idx
         else:
             break
-    if not saw_quote:
+
+    if first_source_block == len(blocks):
         return page_lines, ""
-    sources = "\n".join(line.strip() for line in page_lines[first_quote:end] if line.strip())
-    return page_lines[:first_quote], sources
+
+    cut_line = blocks[first_source_block]["start"]
+    source_lines = [
+        line.strip()
+        for blk in blocks[first_source_block:]
+        for line in blk["lines"]
+        if line.strip()
+    ]
+    return page_lines[:cut_line], "\n".join(source_lines)
 
 
 def _collect_page_assets(raw_segments, asset_by_name):
@@ -382,14 +376,37 @@ def parse_bypage_doc(normalized_text, source_manifest, normalized_source_path):
     raw_pages = []
     current_chapter = ""
     current_page = None
+    open_fence = None  # (char, length)
     for line in clean_body.splitlines():
-        if line.startswith("# ") and not line.startswith("##"):
-            current_chapter = line[2:].strip()
-        elif line.startswith("## ") and not line.startswith("###"):
+        if open_fence is not None:
             if current_page is not None:
-                raw_pages.append(current_page)
-            current_page = {"chapter": current_chapter, "title": line[3:].strip(), "lines": []}
-        elif current_page is not None:
+                current_page["lines"].append(line)
+            close_m = _FENCE_CLOSE_RE.match(line)
+            if close_m and close_m.group(1)[0] == open_fence[0] and len(close_m.group(1)) >= open_fence[1]:
+                open_fence = None
+            continue
+        fence_m = _FENCE_OPEN_RE.match(line)
+        if fence_m and not (fence_m.group(1)[0] == "`" and "`" in fence_m.group(2)):
+            open_fence = (fence_m.group(1)[0], len(fence_m.group(1)))
+            if current_page is not None:
+                current_page["lines"].append(line)
+            continue
+        hm = _HEADING_RE.match(line)
+        if hm:
+            level = len(hm.group(1))
+            title = re.sub(r"[ \t]+#+[ \t]*$", "", (hm.group(2) or "")).strip()
+            if level == 1:
+                if current_page is not None:
+                    raw_pages.append(current_page)
+                    current_page = None
+                current_chapter = title
+                continue
+            if level == 2:
+                if current_page is not None:
+                    raw_pages.append(current_page)
+                current_page = {"chapter": current_chapter, "title": title, "lines": []}
+                continue
+        if current_page is not None:
             current_page["lines"].append(line)
     if current_page is not None:
         raw_pages.append(current_page)
@@ -402,9 +419,24 @@ def parse_bypage_doc(normalized_text, source_manifest, normalized_source_path):
         body_lines, sources_text = _split_trailing_sources(entry["lines"])
         sections = {"正文": [], "口播": [], "制作": []}
         active_sec = None
+        sec_fence = None  # (char, length)
         for line in body_lines:
-            if line.startswith("### "):
-                name = line[4:].strip()
+            if sec_fence is not None:
+                if active_sec:
+                    sections[active_sec].append(line)
+                close_m = _FENCE_CLOSE_RE.match(line)
+                if close_m and close_m.group(1)[0] == sec_fence[0] and len(close_m.group(1)) >= sec_fence[1]:
+                    sec_fence = None
+                continue
+            fence_m = _FENCE_OPEN_RE.match(line)
+            if fence_m and not (fence_m.group(1)[0] == "`" and "`" in fence_m.group(2)):
+                sec_fence = (fence_m.group(1)[0], len(fence_m.group(1)))
+                if active_sec:
+                    sections[active_sec].append(line)
+                continue
+            hm = _HEADING_RE.match(line)
+            if hm and len(hm.group(1)) == 3:
+                name = re.sub(r"[ \t]+#+[ \t]*$", "", (hm.group(2) or "")).strip()
                 active_sec = name if name in sections else None
             elif active_sec:
                 sections[active_sec].append(line)
@@ -419,7 +451,7 @@ def parse_bypage_doc(normalized_text, source_manifest, normalized_source_path):
         pages.append(
             {
                 "page_key": f"p{idx:02d}",
-                "mode": "读",
+                "mode": None,
                 "chapter": entry["chapter"],
                 "title": entry["title"],
                 "content": content_text,
@@ -439,74 +471,9 @@ def parse_bypage_doc(normalized_text, source_manifest, normalized_source_path):
     }
 
 
-def _parse_plain_markdown(normalized_text, source_manifest, normalized_source_path, fallback_title):
-    """Parse plain single-page or multi-section Markdown into N >= 1 pages."""
-    _meta, body = _parse_frontmatter(normalized_text)
-    asset_by_name = {
-        Path(a["normalized_path"]).name: a["asset_id"]
-        for a in source_manifest.get("assets", [])
-        if not a.get("external") and a.get("normalized_path")
-    }
-
-    sections = []
-    doc_title = ""
-    current = None
-    preamble = []
-    for line in body.splitlines():
-        if line.startswith("# ") and not line.startswith("##"):
-            if not doc_title:
-                doc_title = line[2:].strip()
-        elif line.startswith("## ") and not line.startswith("###"):
-            if current is not None:
-                sections.append(current)
-            current = {"title": line[3:].strip(), "lines": []}
-        else:
-            if current is not None:
-                current["lines"].append(line)
-            else:
-                preamble.append(line)
-    if current is not None:
-        sections.append(current)
-
-    if len(sections) >= 2:
-        pages = []
-        for idx, sec in enumerate(sections, start=1):
-            content_text = "\n".join(sec["lines"]).strip()
-            pages.append(
-                {
-                    "page_key": f"p{idx:02d}",
-                    "mode": "读",
-                    "chapter": doc_title,
-                    "title": sec["title"],
-                    "content": content_text,
-                    "copy_confirmed": False,
-                    "notes": "",
-                    "source_assets": _collect_page_assets((content_text,), asset_by_name),
-                }
-            )
-    else:
-        title = (sections[0]["title"] if sections else doc_title) or fallback_title
-        all_lines = (sections[0]["lines"] if sections else preamble)
-        content_text = "\n".join(all_lines).strip()
-        pages = [
-            {
-                "page_key": "p01",
-                "mode": "读",
-                "chapter": doc_title,
-                "title": title,
-                "content": content_text,
-                "copy_confirmed": False,
-                "notes": "",
-                "source_assets": _collect_page_assets((content_text,), asset_by_name),
-            }
-        ]
-
-    return {
-        "project": doc_title or fallback_title,
-        "source_path": normalized_source_path,
-        "source_assets_path": SOURCE_ASSETS_REL,
-        "pages": pages,
-    }
+def _is_governed_bypage_markdown(raw_text):
+    meta, _body = _parse_frontmatter(raw_text)
+    return bool(meta and meta.get("contract") == "planners-doc/2" and meta.get("doc") == "by-page")
 
 
 def _format_validator_errors(errors, fallback=""):
@@ -534,7 +501,7 @@ def _run_node_validator(cli_path, args, label):
 
 
 def validate_sibling_fact_audit(source_path, source_bytes, *, required=False):
-    """Verify sibling fact-audit.json (fact-audit/1.1.0) via planners-fact-check gate."""
+    """Verify sibling fact-audit.json (fact-audit/2.0.0) via planners-fact-check gate."""
     audit_path = source_path.parent / "fact-audit.json"
     if not audit_path.is_file():
         if required:
@@ -559,9 +526,9 @@ def validate_sibling_fact_audit(source_path, source_bytes, *, required=False):
     _run_node_validator(gate_cli, gate_args, f"planners-fact-check ({audit_path.name})")
 
     audit = json.loads(audit_path.read_text(encoding="utf-8"))
-    if audit.get("contract_version") != "fact-audit/1.1.0":
+    if audit.get("contract_version") != "fact-audit/2.0.0":
         raise ValueError(
-            f"Sibling fact-audit.json must use contract_version 'fact-audit/1.1.0' "
+            f"Sibling fact-audit.json must use contract_version 'fact-audit/2.0.0' "
             f"(got {audit.get('contract_version')!r})"
         )
     expected_sha = sha256_bytes(source_bytes)
@@ -570,10 +537,16 @@ def validate_sibling_fact_audit(source_path, source_bytes, *, required=False):
             f"Sibling fact-audit.json does not bind current {source_path.name} (raw-byte sha256 mismatch); "
             "re-run planners-fact-check before initializing planners-board"
         )
+    findings = audit.get("findings")
+    orphan_notes = audit.get("orphan_notes")
+    if not isinstance(findings, list) or not isinstance(orphan_notes, list):
+        raise ValueError(
+            "Sibling fact-audit.json must define array fields 'findings' and 'orphan_notes'"
+        )
     blocking = [
-        f"{s.get('id', '?')}:{s.get('verdict')}"
-        for s in (audit.get("suspects") or [])
-        if s.get("verdict") in ("confirmed", "no_source", "pending")
+        f"{f.get('id', '?')}:{f.get('verdict')}"
+        for f in findings
+        if isinstance(f, dict) and f.get("verdict") in ("confirmed", "no_source", "pending")
     ]
     if blocking:
         raise ValueError(
@@ -584,54 +557,21 @@ def validate_sibling_fact_audit(source_path, source_bytes, *, required=False):
         "path": str(audit_path),
         "sha256": sha256_file(audit_path),
         "checker": audit.get("checker"),
-        "suspect_count": len(audit.get("suspects") or []),
+        "finding_count": len(findings),
+        "orphan_note_count": len(orphan_notes),
     }
 
 
-def validate_sibling_assets_manifest(source_path, *, required=False):
-    """Verify sibling <doc>.assets.json (doc-assets/1) alongside by-page.md."""
-    manifest_path = default_manifest_path(source_path)
-    if not manifest_path.is_file():
-        if required:
-            raise ValueError(
-                f"Missing required sibling {manifest_path.name} alongside {source_path.name}"
-            )
-        return {"present": False}
-
-    try:
-        resolve_module("planners-note")
-        has_note = True
-    except ValueError:
-        has_note = False
-
-    label = f"doc-assets/1 ({manifest_path.name})"
-    if has_note:
-        assets_cli = module_script("planners-note", "scripts/planners-note.mjs")
-        _run_node_validator(
-            assets_cli,
-            ["validate-assets", str(source_path), "--manifest", str(manifest_path)],
-            label,
-        )
-    else:
-        receipt = validate_doc_assets_manifest(source_path, manifest_path)
-        if not receipt.get("valid"):
-            summary = _format_validator_errors(receipt.get("errors"))
-            raise ValueError(f"{label} rejected input: {summary}")
-    manifest_data = json.loads(manifest_path.read_text(encoding="utf-8"))
-    return {
-        "present": True,
-        "path": str(manifest_path),
-        "sha256": sha256_file(manifest_path),
-        "asset_count": len(manifest_data.get("assets") or []),
-    }
+DEFAULT_STARTER_FONT = "'PingFang SC', 'Noto Sans SC', 'Helvetica Neue', sans-serif"
 
 
-def _starter_svg(canvas, page, total_pages, page_index):
-    """Build a valid starter working SVG for slides/<page_key>.svg."""
+def _starter_svg(canvas, page):
+    """Build a clean minimal starter working SVG for slides/<page_key>.svg without placeholder chrome."""
     w, h = canvas.width, canvas.height
+    pad_x = min(80, max(24, w // 12))
     title = escape(page.get("title") or page["page_key"])
     body_lines = []
-    raw_content = _replace_markdown_images(page.get("content") or "", lambda _m: "", mask_frontmatter=False).strip()
+    raw_content = manuscript_text(page.get("content") or "").strip()
     if raw_content:
         for line in raw_content.splitlines():
             clean = line.strip()
@@ -641,51 +581,86 @@ def _starter_svg(canvas, page, total_pages, page_index):
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
         f'  <rect id="bg" data-workbench-id="bg" x="0" y="0" width="{w}" height="{h}" fill="#FFFFFF"/>',
-        f'  <text id="title" data-workbench-id="title" x="80" y="110" font-size="44" font-weight="700" fill="#111827">{title}</text>',
+        f'  <text id="title" data-workbench-id="title" x="{pad_x}" y="110" font-family="{DEFAULT_STARTER_FONT}" font-size="44" font-weight="700" fill="#111827">{title}</text>',
     ]
     if body_lines:
-        y0 = 190
-        parts.append('  <text id="body" data-workbench-id="body" x="80" y="190" font-size="24" fill="#374151">')
+        parts.append(
+            f'  <text id="body" data-workbench-id="body" x="{pad_x}" y="190" font-family="{DEFAULT_STARTER_FONT}" font-size="24" fill="#374151">'
+        )
         for idx, line in enumerate(body_lines):
             dy = "0" if idx == 0 else "36"
-            parts.append(f'    <tspan x="80" dy="{dy}">{escape(line)}</tspan>')
+            parts.append(f'    <tspan x="{pad_x}" dy="{dy}">{escape(line)}</tspan>')
         parts.append("  </text>")
-    parts.append(
-        f'  <text id="page_num" data-workbench-id="page_num" data-role="chrome" x="{w - 80}" y="{h - 40}" '
-        f'text-anchor="end" font-size="16" fill="#9CA3AF">{page_index:02d} / {total_pages:02d}</text>'
-    )
     parts.append("</svg>\n")
     return "\n".join(parts)
 
 
 def _parse_page_content_json(src_path, fallback_title):
-    """Parse an existing page_content.json manuscript into normalized planners-board pages."""
-    raw = json.loads(src_path.read_text(encoding="utf-8"))
+    """Parse a declarative pages.json / page_content.json manuscript verbatim."""
+    try:
+        raw = json.loads(src_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise StoreError("invalid_source", f"Invalid JSON source {src_path}: {exc}", source=str(src_path)) from exc
     pages_raw = raw.get("pages") if isinstance(raw, dict) else None
     if not isinstance(pages_raw, list) or not pages_raw:
-        raise ValueError(f"JSON source must contain a non-empty 'pages' array: {src_path}")
+        raise StoreError(
+            "invalid_source",
+            f"JSON source must contain a non-empty 'pages' array: {src_path}",
+            source=str(src_path),
+        )
 
     pages = []
     for idx, entry in enumerate(pages_raw, start=1):
         if not isinstance(entry, dict) or not str(entry.get("title") or "").strip():
-            raise ValueError(f"Page entry #{idx} in {src_path} requires a non-empty 'title'")
-        page_mode = "讲" if entry.get("mode") == "讲" else "读"
-        lines = str(entry.get("content") or "").splitlines()
-        if lines and re.fullmatch(r"0?\d+\s*/\s*0?\d+", lines[-1].strip()):
-            lines = lines[:-1]
-        clean_content = "\n".join(lines).strip()
-        pages.append(
-            {
-                "page_key": f"p{idx:02d}",
-                "mode": page_mode,
-                "chapter": str(entry.get("chapter") or ""),
-                "title": str(entry["title"]).strip(),
-                "content": clean_content,
-                "copy_confirmed": bool(entry.get("copy_confirmed", False)),
-                "notes": str(entry.get("notes") or ""),
-                "source_assets": [],
-            }
-        )
+            raise StoreError(
+                "invalid_source",
+                f"Page entry #{idx} in {src_path} requires a non-empty 'title'",
+                source=str(src_path),
+                page_index=idx,
+            )
+        raw_assets = entry.get("source_assets")
+        if raw_assets is None:
+            source_assets = []
+        elif not isinstance(raw_assets, list) or any(not isinstance(item, str) for item in raw_assets):
+            raise StoreError(
+                "invalid_source",
+                f"Page entry #{idx} in {src_path} requires 'source_assets' to be an array of strings",
+                source=str(src_path),
+                page_index=idx,
+            )
+        else:
+            source_assets = []
+            for item in raw_assets:
+                cleaned = item.strip()
+                if cleaned and cleaned not in source_assets:
+                    source_assets.append(cleaned)
+        raw_mode = entry.get("mode")
+        if raw_mode in (None, ""):
+            page_mode = None
+        elif raw_mode in ("讲", "读"):
+            page_mode = raw_mode
+        else:
+            raise StoreError(
+                "invalid_source",
+                f"Page entry #{idx} in {src_path} has invalid 'mode': {raw_mode!r} (expected '讲' or '读')",
+                source=str(src_path),
+                page_index=idx,
+            )
+        page_obj = {
+            "page_key": f"p{idx:02d}",
+            "mode": page_mode,
+            "chapter": str(entry.get("chapter") or ""),
+            "title": str(entry["title"]).strip(),
+            "content": str(entry.get("content") or ""),
+            "copy_confirmed": bool(entry.get("copy_confirmed", False)),
+            "notes": str(entry.get("notes") or ""),
+            "source_assets": source_assets,
+        }
+        if entry.get("production_notes"):
+            page_obj["production_notes"] = str(entry["production_notes"])
+        if entry.get("sources"):
+            page_obj["sources"] = str(entry["sources"])
+        pages.append(page_obj)
 
     return {
         "project": str(raw.get("project") or fallback_title),
@@ -699,7 +674,11 @@ def init_project(project_dir, *, source=None, title=None, width=1920, height=108
     """Initialize a planners-board project from --source or --title with N >= 1 pages."""
     canvas = Canvas(width, height)
     if not source and not title:
-        raise ValueError("Provide --source (Markdown, by-page.md, page_content.json, DOCX, or image folder) or --title")
+        raise StoreError(
+            "invalid_source",
+            "Provide --source (governed by-page.md, declarative pages.json, or flat image folder) or --title",
+            supported_inputs=list(_SUPPORTED_INPUTS),
+        )
     if mode is not None and mode not in ("讲", "读"):
         raise ValueError("--mode must be '讲' or '读'")
 
@@ -748,7 +727,7 @@ def init_project(project_dir, *, source=None, title=None, width=1920, height=108
                     "pages": [
                         {
                             "page_key": "p01",
-                            "mode": "读",
+                            "mode": None,
                             "chapter": "",
                             "title": page_title,
                             "content": "",
@@ -774,49 +753,68 @@ def init_project(project_dir, *, source=None, title=None, width=1920, height=108
                         normalized_source=raw_json_path.relative_to(staging).as_posix(),
                     )
                     input_kind = "page-content-json"
-                else:
-                    if suffix in {".md", ".markdown"}:
-                        normalized = _normalize_markdown(src_path, writer)
-                        source_type = "markdown"
-                    elif suffix == ".docx":
-                        normalized = _normalize_docx(src_path, writer)
-                        source_type = "docx"
-                    else:
-                        raise ValueError("Source must be Markdown (.md/.markdown), page_content.json (.json), DOCX (.docx), or an image folder.")
+                elif suffix in {".md", ".markdown"}:
+                    source_bytes = src_path.read_bytes()
+                    raw_text = source_bytes.decode("utf-8")
+                    if not _is_governed_bypage_markdown(raw_text):
+                        raise StoreError(
+                            "unsupported_source",
+                            "Unstructured Markdown intake is retired (ADR-0010): only upstream governed by-page.md "
+                            "(YAML frontmatter `contract: planners-doc/2` and `doc: by-page`) is accepted as Markdown. "
+                            "Structure loose notes or briefs into a declarative pages.json and pass `--source <pages.json>`.",
+                            source=str(src_path),
+                            source_ext=suffix,
+                            supported_inputs=list(_SUPPORTED_INPUTS),
+                        )
+                    audit_info = validate_sibling_fact_audit(src_path, source_bytes, required=True)
+                    normalized = _normalize_markdown(src_path, writer)
                     normalized_path = source_root / "source.md"
                     normalized_path.write_text(normalized, encoding="utf-8")
                     source_manifest = _write_asset_manifest(
                         source_root,
                         writer,
-                        source_type=source_type,
+                        source_type="markdown",
                         original_source=str(src_path),
                         normalized_source=normalized_path.relative_to(staging).as_posix(),
                     )
                     parsed_bypage = parse_bypage_doc(normalized, source_manifest, source_manifest["normalized_source"])
-                    if parsed_bypage is not None:
-                        source_bytes = src_path.read_bytes()
-                        audit_info = validate_sibling_fact_audit(src_path, source_bytes, required=True)
-                        assets_info = validate_sibling_assets_manifest(src_path, required=True)
-                        page_content = parsed_bypage
-                        input_kind = "bypage-doc"
-                        upstream_binding = {
-                            "contract": "planners-doc/2",
-                            "doc": "by-page",
-                            "source_path": str(src_path),
-                            "source_sha256": sha256_bytes(source_bytes),
-                            "fact_audit": audit_info,
-                            "assets_manifest": assets_info,
-                        }
-                    else:
-                        page_content = _parse_plain_markdown(
-                            normalized,
-                            source_manifest,
-                            source_manifest["normalized_source"],
-                            title or src_path.stem,
+                    if parsed_bypage is None:
+                        raise StoreError(
+                            "invalid_upstream",
+                            f"Upstream source must be a contract: planners-doc/2 by-page document: {src_path}",
+                            source=str(src_path),
                         )
-                        input_kind = "markdown"
+                    page_content = parsed_bypage
+                    input_kind = "bypage-doc"
+                    upstream_binding = {
+                        "contract": "planners-doc/2",
+                        "doc": "by-page",
+                        "source_path": str(src_path),
+                        "source_sha256": sha256_bytes(source_bytes),
+                        "fact_audit": audit_info,
+                    }
+                elif suffix == ".docx":
+                    raise StoreError(
+                        "unsupported_source",
+                        "Built-in .docx parsing is retired (ADR-0010). Invoke the /docx skill to unpack the Word "
+                        "document and embedded media, then structure a declarative pages.json and pass "
+                        "`--source <pages.json>`.",
+                        source=str(src_path),
+                        source_ext=suffix,
+                        supported_inputs=list(_SUPPORTED_INPUTS),
+                    )
+                else:
+                    raise StoreError(
+                        "unsupported_source",
+                        f"Unsupported source file '{src_path.name}'. Accepted inputs: governed upstream by-page.md "
+                        "(contract: planners-doc/2), declarative pages.json, a flat image folder, or `--title` "
+                        "(for Word documents, unpack via /docx first and structure pages.json).",
+                        source=str(src_path),
+                        source_ext=suffix,
+                        supported_inputs=list(_SUPPORTED_INPUTS),
+                    )
             else:
-                raise ValueError(f"--source not found: {src_path}")
+                raise StoreError("source_not_found", f"--source not found: {src_path}", source=str(src_path))
         else:
             writer = AssetWriter(staging, source_root)
             _write_asset_manifest(
@@ -833,7 +831,7 @@ def init_project(project_dir, *, source=None, title=None, width=1920, height=108
                 "pages": [
                     {
                         "page_key": "p01",
-                        "mode": "读",
+                        "mode": None,
                         "chapter": "",
                         "title": title,
                         "content": "",
@@ -866,10 +864,9 @@ def init_project(project_dir, *, source=None, title=None, width=1920, height=108
             json.dumps(manifest_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
 
-        total = len(page_content["pages"])
-        for idx, page in enumerate(page_content["pages"], start=1):
+        for page in page_content["pages"]:
             svg_file = staging / VIEW / f"{page['page_key']}.svg"
-            svg_file.write_text(_starter_svg(canvas, page, total, idx), encoding="utf-8")
+            svg_file.write_text(_starter_svg(canvas, page), encoding="utf-8")
 
         if root.exists():
             root.rmdir()
@@ -896,7 +893,7 @@ def init_project(project_dir, *, source=None, title=None, width=1920, height=108
 
 
 def sync_upstream(project_dir, *, source=None):
-    """Re-validate revised upstream by-page.md (+ sibling fact-audit & assets manifest) and rebind baseline."""
+    """Re-validate revised upstream by-page.md (+ sibling fact-audit) and rebind baseline."""
     root = _require_project_root(project_dir)
     with locked(root) as base:
         head = initialize_store(root)
@@ -911,8 +908,13 @@ def sync_upstream(project_dir, *, source=None):
             raise StoreError("upstream_missing", f"Bound upstream file is missing: {src_path}", path=str(src_path))
 
         source_bytes = src_path.read_bytes()
+        if not _is_governed_bypage_markdown(source_bytes.decode("utf-8", errors="replace")):
+            raise StoreError(
+                "invalid_upstream",
+                f"Upstream source must be a contract: planners-doc/2 by-page document: {src_path}",
+                path=str(src_path),
+            )
         audit_info = validate_sibling_fact_audit(src_path, source_bytes, required=True)
-        assets_info = validate_sibling_assets_manifest(src_path, required=True)
 
         source_root = root / "_internal" / "source"
         source_root.mkdir(parents=True, exist_ok=True)
@@ -947,17 +949,20 @@ def sync_upstream(project_dir, *, source=None):
             "source_path": str(src_path),
             "source_sha256": sha256_bytes(source_bytes),
             "fact_audit": audit_info,
-            "assets_manifest": assets_info,
         }
 
         canvas = project_frame(root)
-        total = len(parsed_bypage["pages"])
+        upstream_keys = [p["page_key"] for p in parsed_bypage["pages"]]
+        upstream_key_set = set(upstream_keys)
+        deleted_pages_map = head.get("deleted_pages")
         merged_pages = []
-        for idx, page in enumerate(parsed_bypage["pages"], start=1):
+        for page in parsed_bypage["pages"]:
             key = page["page_key"]
+            if isinstance(deleted_pages_map, dict):
+                deleted_pages_map.pop(key, None)
             if key in head["pages"]:
                 existing_input = head["pages"][key].get("input") or {}
-                page_mode = existing_input.get("mode") if existing_input.get("mode") in ("讲", "读") else page["mode"]
+                page_mode = existing_input.get("mode") if existing_input.get("mode") in ("讲", "读") else page.get("mode")
                 extra_assets = [
                     aid
                     for aid in (existing_input.get("source_assets") or [])
@@ -980,7 +985,7 @@ def sync_upstream(project_dir, *, source=None):
             else:
                 svg_file = root / VIEW / f"{key}.svg"
                 if not svg_file.is_file():
-                    atomic(svg_file, _starter_svg(canvas, page, total, idx).encode("utf-8"))
+                    atomic(svg_file, _starter_svg(canvas, page).encode("utf-8"))
                 record = create_revision(
                     root,
                     key,
@@ -997,7 +1002,7 @@ def sync_upstream(project_dir, *, source=None):
                 head["pages"][key] = {
                     "revision": record["revision"],
                     "baseline_revision": record["revision"],
-                    "previous_view_sha256": store_digest(expected),
+                    "previous_view_sha256": sha256_bytes(expected),
                     "title": page["title"],
                     "input": copy.deepcopy(page),
                     "baseline_copy": {"title": page["title"], "content": page["content"]},
@@ -1008,14 +1013,40 @@ def sync_upstream(project_dir, *, source=None):
                     head["order"].append(key)
                 merged_pages.append(copy.deepcopy(page))
 
+        removed_pages = [k for k in head["order"] if k not in upstream_key_set]
+        for k in list(head["pages"].keys()):
+            if k not in upstream_key_set and k not in removed_pages:
+                removed_pages.append(k)
+        for key in removed_pages:
+            removed_entry = head["pages"].pop(key, None)
+            if removed_entry is not None:
+                head.setdefault("deleted_pages", {})[key] = {
+                    **copy.deepcopy(removed_entry),
+                    "deleted_at": store_now(),
+                    "deleted_by": "sync_upstream",
+                }
+            if key in head["order"]:
+                head["order"].remove(key)
+            for task in (head.get("tasks") or {}).values():
+                if isinstance(task, dict) and task.get("status") == "pending" and key in (task.get("pages") or {}):
+                    task.setdefault("removed_pages", {})[key] = task["pages"].pop(key)
+                    if not task["pages"]:
+                        task["status"] = "cancelled"
+            for rel_dir, suffix in ((VIEW, ".svg"), (PNG, ".png")):
+                stale_file = root / rel_dir / f"{key}{suffix}"
+                if stale_file.is_file():
+                    stale_file.unlink()
+
         content_doc = load_json(root / CONTENT_REL, {}) or {}
         by_merged = {p["page_key"]: p for p in merged_pages}
-        final_content_pages = []
-        for k in head["order"]:
-            if k in by_merged:
-                final_content_pages.append(by_merged[k])
-            elif k in head["pages"]:
-                final_content_pages.append(copy.deepcopy(head["pages"][k].get("input") or {"page_key": k}))
+        final_content_pages = [by_merged[k] for k in head["order"] if k in by_merged]
+        available_ids = {a.get("asset_id") for a in writer.assets if isinstance(a, dict) and a.get("asset_id")}
+        used_ids = {aid for p in final_content_pages for aid in (p.get("source_assets") or [])}
+        unused = dict(content_doc.get("unused_assets") or {})
+        for aid in sorted(used_ids):
+            unused.pop(aid, None)
+        for aid in sorted(available_ids - used_ids):
+            unused.setdefault(aid, "Page removed during sync-upstream; source asset retained.")
         content_doc.update(
             {
                 "project": parsed_bypage.get("project") or content_doc.get("project") or "",
@@ -1024,6 +1055,10 @@ def sync_upstream(project_dir, *, source=None):
                 "pages": final_content_pages,
             }
         )
+        if unused:
+            content_doc["unused_assets"] = unused
+        else:
+            content_doc.pop("unused_assets", None)
         atomic(root / CONTENT_REL, encoded(content_doc))
 
         head["upstream"] = copy.deepcopy(upstream_binding)
@@ -1043,6 +1078,8 @@ def sync_upstream(project_dir, *, source=None):
         return {
             "ok": True,
             "project": str(root),
-            "synced_pages": [p["page_key"] for p in parsed_bypage["pages"]],
+            "synced_pages": upstream_keys,
+            "removed_pages": removed_pages,
+            "order": list(head["order"]),
             "upstream": upstream_binding,
         }

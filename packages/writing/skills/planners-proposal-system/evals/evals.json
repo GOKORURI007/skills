@@ -5,98 +5,102 @@
       "id": "research-to-storyline",
       "prompt": "给定一批研究资料，请先和我讨论关键问题，形成一条经过确认的 Storyline。不要直接写完整逐页文案。",
       "route_expected": "proposal",
-      "expected_behavior_change": "停在共创和 Storyline，不抢做 By-page。",
+      "expected_behavior_change": "停在策略共创与纯净 Storyline，不越界抢做 By-page。",
       "must_do": [
-        "保存用户确认的判断和边界",
-        "形成递进的 Storyline"
+        "通过 planners-fact-check 维护 source-index.json，并将用户确认的判断、受众决策任务与取舍边界写入 project-memory.md",
+        "产出符合 v2.0 契约的递进 storyline.md：每页直接以 ## 二级标题承载完整单页主张（Action Title），灵活组织支撑判断（要点、多级层级或对比表格），并在事实/数据页末附 > 出处"
       ],
       "must_not_do": [
-        "把 Storyline 写成完整 PPT 文案"
+        "把 Storyline 写成完整 PPT 逐页正文",
+        "在 ## 标题下方再起冗余前缀段落复述同一主张"
       ]
     },
     {
       "id": "handoff-preserves-memory",
       "prompt": "Storyline 已经确认，请准备交给 planners-bypage。保留讨论中确认的方向、边界和结构判断。",
       "route_expected": "handoff",
-      "expected_behavior_change": "交接时保留上游记忆和契约，不重新猜测或压缩已确认内容。",
+      "expected_behavior_change": "交接时原样保留上游记忆、证据边界与纯净主线，由 planners-bypage 原生阅读展开。",
       "must_do": [
-        "明确交接文件",
-        "保留用户确认内容"
+        "明确交接 storyline.md、project-memory.md 与经 planners-fact-check 复验有效的 source-index.json",
+        "原样保留用户确认的方向、取舍边界与 ### 依据与边界限定，交由 planners-bypage 展开逐页正文"
       ],
       "must_not_do": [
-        "静默改写 Storyline",
-        "代写完整 By-page"
+        "静默改写或压缩 storyline.md",
+        "代写完整逐页正文"
       ]
     },
     {
       "id": "clear-direction-no-ceremony",
       "prompt": "方向已经由我确定，事实依据在资料里。请直接深化主线，不用为了走流程再挑战一轮。",
       "route_expected": "storyline",
-      "expected_behavior_change": "沿用真实决定，按需查相关方法并组织证明路径，不强行凑讨论轮次。",
+      "expected_behavior_change": "方向已明时跳过步骤 2 确认停顿，将确认结论写入 project-memory.md 后直接进入 storyline.md 起草。",
       "must_do": [
-        "回查依据和边界",
-        "专业知识不足时查 planners-methods 知识包，已有成果足够时沿用",
-        "组织可展开主线"
+        "通过 planners-fact-check 核对来源依据与未读盲区",
+        "起草前按需通过 planners-methods 扫目录参考相关方法（未安装或未绑定时静默跳过，不设门禁）",
+        "将已确认方向写入 project-memory.md 后直接起草可展开的 storyline.md"
       ],
       "must_not_do": [
-        "为了凑讨论轮数制造问题",
-        "跳过来源台账或最终交接"
+        "在方向已明时为凑讨论轮次制造问题或强行停顿等待二次确认",
+        "跳过来源台账或最终交接确认"
       ]
     },
     {
       "id": "decision-first-report",
       "prompt": "这是高管决策汇报。请先给建议，然后组织证据，不要用悬念隐藏建议。",
       "route_expected": "storyline",
-      "expected_behavior_change": "将叙事方法用于论证递进，保留决策汇报的结论先行。",
+      "expected_behavior_change": "将叙事方法用于论证递进，同时保持高管决策汇报的结论先行。",
       "must_do": [
-        "先呈现建议",
-        "明确证明关系与证据边界"
+        "在 ## 标题链开篇先呈现核心业务建议（Action Title 结论先行）",
+        "明确支撑判断的证明关系、事实页末 > 出处与 ### 依据与边界"
       ],
       "must_not_do": [
-        "为制造张力延迟业务建议"
+        "为制造叙事张力延迟或隐藏业务建议"
       ]
     },
     {
       "id": "pending-review-not-approval",
       "prompt": "我在编辑器改了内容，现在可以交给 By-page 了吗？",
       "route_expected": "review",
-      "expected_behavior_change": "检查自动保存状态、未处理任务、支撑完整性与用户继续意图，不要求点击保存或填写旧式批准。",
+      "expected_behavior_change": "通过 Planners-note 核对当前磁盘主稿、待处理审阅任务与用户继续意图，严格区分自动保存与明确交接授权。",
       "must_do": [
-        "核对当前主稿与编辑器版本",
-        "说明自动保存状态和未决问题",
-        "区分保存与用户要求继续"
+        "核对当前磁盘 storyline.md 与 Planners-note 待处理审阅任务状态",
+        "说明自动保存状态与未决批注或存疑项",
+        "区分自动保存与用户明确交接指令"
       ],
       "must_not_do": [
-        "要求用户点击保存按钮",
-        "代写批准记录",
+        "要求用户点击手动保存按钮",
+        "把自动保存当成定稿交接授权或代写批准记录",
         "以旧审阅记录推断当前主稿"
       ]
     },
     {
       "id": "editable-supports",
       "prompt": "把讨论结果落成 Storyline，让我在编辑器改主张、支撑点和批注；我需要自动保存和历史版本管理。",
+      "route_expected": "storyline",
+      "expected_behavior_change": "产出以 ## 直载单页主张、支持要点/多级层级/对比表格的纯净 storyline.md，并交付 Planners-note 实时协同打磨。",
       "must_do": [
-        "每页一句主张和可展开的支撑判断，重要边界保留在依据与边界或支撑里",
-        "交付 storyline.md 并说明 Planners-note 的编辑、自动保存、版本和批注用法",
-        "遵循纯净文档契约与交互"
+        "每页直接以 ## 二级标题承载完整单页主张（零冗余前缀复述），其下按信息关系自由组织可展开的支撑判断（要点列表、多级层级或对比表格），重要限定保留在 ### 依据与边界",
+        "通过 Planners-note 交付 storyline.md，说明实时编辑、自动保存、版本历史与非破坏性行内建议用法",
+        "保持纯净文档零私有磁盘锚点"
       ],
       "must_not_do": [
-        "只交文件路径不交编辑器",
-        "添加手动保存按钮",
-        "用栏目名或素材任务替代支撑判断"
+        "只交文件路径不交付 Planners-note",
+        "写入私有注释锚点或添加手动保存按钮",
+        "用抽象栏目名或素材待办替代支撑判断"
       ]
     },
     {
       "id": "mid-stream-resumption",
-      "prompt": "项目目录里已经有 .planners/project-memory.md 和确认好的策略方向，请直接从这一步继续生成并校验 storyline.md，不用重新读 Brief 走头两步。",
+      "prompt": "项目目录里已经有 .planners/project-memory.md 和确认好的策略方向，请直接从这一步继续起草 storyline.md，不用重新读 Brief 走头两步。",
       "route_expected": "storyline",
-      "expected_behavior_change": "按中途重入规则定位到步骤 3 直接生成并校验 storyline.md，沿用已有确认结论。",
+      "expected_behavior_change": "按中途重入规则定位到步骤 3，沿用已有确认结论直接起草符合 v2.0 契约的纯净 storyline.md。",
       "must_do": [
-        "先检查 .planners/ 已有产物",
-        "沿用 project-memory.md 中的已确认方向并运行 validate-storyline-doc.mjs"
+        "先检查 .planners/ 已有产物并沿用 project-memory.md 中已确认的方向与边界",
+        "直接起草符合 v2.0 planners-doc/2 契约的 storyline.md（## 直载完整单页主张、灵活组织支撑判断、事实/数据页末带 > 出处且磁盘零私有锚点）"
       ],
       "must_not_do": [
-        "忽略已有 project-memory.md 从头重跑资料讨论"
+        "忽略已有 project-memory.md 从头重跑资料讨论",
+        "调用已退役的仓内校验脚本或在 ## 下重复写前缀段落"
       ]
     }
   ]

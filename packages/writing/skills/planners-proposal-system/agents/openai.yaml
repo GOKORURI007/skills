@@ -1,4 +1,4 @@
 interface:
   display_name: "Planners Proposal"
-  short_description: "消化调研材料并多轮共创 Storyline，经 Planners-note 实时编辑打磨后交给 By-page"
-  default_prompt: "使用 $planners-proposal 完整阅读项目 Brief 与资料、登记主要来源、多轮研讨收敛策略判断，把主线写成 storyline.md，在 Planners-note 实时编辑器中一起改顺再交给 planners-bypage。"
+  short_description: "零脚本纯提示词提案主线协议：消化资料、以 ## Action Title 共创 Storyline，经 Planners-note 打磨后交接 planners-bypage"
+  default_prompt: "使用 $planners-proposal 完整阅读项目 Brief 与调研资料、调用 planners-fact-check 维护来源台账、对齐策略判断并沉淀 project-memory.md，以 ## 二级标题直接承载单页主张起草纯净 storyline.md，在 Planners-note 实时编辑器中协同打磨后交接 planners-bypage。"

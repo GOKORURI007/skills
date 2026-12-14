@@ -1,14 +1,15 @@
-# Storyline 纯净文档格式
+# Storyline 纯净文档契约（v2.0）
 
-新项目的 Proposal 主线只有一份纯净文档：`<Project>/.planners/storyline.md`。它是保持磁盘 100% 纯净无锚点的标准 Markdown 文档（带 `planners-doc/2` 文档头），通过 [Planners Note](https://github.com/thePlannerIvan/planners-note) 打开协作；本文件规定 Proposal 的层级、主张与支撑校验规则。
+提案主线只有一份`纯净文档`：`<Project>/.planners/storyline.md`。它是保持磁盘零私有锚点的标准 Markdown 文件（带 `planners-doc/2` 文档头），通过 [Planners Note](https://github.com/thePlannerIvan/planners-note) 打开共创打磨，并由 `planners-bypage` 原生阅读展开逐页正文。
 
-- 模板：[`templates/storyline.md`](../templates/storyline.md)
-- 真实样例：[`evals/fixtures/labbrand-storyline.md`](../evals/fixtures/labbrand-storyline.md)（示例项目，5 章 10 页）
-- 校验：`scripts/validate-storyline-doc.mjs`
+- 起步模板：[`templates/storyline.md`](../templates/storyline.md)
+- 完整样例：[`evals/fixtures/labbrand-storyline.md`](../evals/fixtures/labbrand-storyline.md)（5 章 10 页示例项目）
 
-## 1. 文档头
+本协议属于零脚本纯提示词与模板`领域协议`，不内置仓内文档语法校验程序：`来源台账（Source Index）`合法性与盲区继承由 `planners-fact-check` 保障，`纯净文档`无损读写与旁路审阅由 `Planners-note` 保障，论证质量与体裁自律由本契约与人工审阅共同守护。
 
-第一行必须是 `---`，三个字段，再用 `---` 收口：
+## 1. 文档头（`planners-doc/2`）
+
+首行以 `---` 起止，声明三个固定字段：
 
 ```md
 ---
@@ -17,115 +18,57 @@ doc: storyline
 project: 某新消费品牌立项提案
 ---
 
-# 一、判断
+# 一、章节推进主题
 ```
 
-| 字段 | 值 |
+| 字段 | 约束 |
 |---|---|
-| `contract` | 固定 `planners-doc/2` |
-| `doc` | 固定 `storyline` |
-| `project` | 项目名，非空。**它就是文档名**，Planners-note 编辑器用它显示「这是哪份稿」 |
+| `contract` | 固定为 `planners-doc/2` |
+| `doc` | 固定为 `storyline` |
+| `project` | 非空项目名，`Planners-note` 以此识别当前主线文档 |
 
-字段写法、闭合、重复与未知字段的处理跟随 `planners-doc/2`；这里不加第二个文档头。正文里不再写文档标题行：文件头之后的第一条结构就是 `#` 章节。
+全篇只保留顶部这一处文档头；正文不再重复文档总标题，直接以 `#` 章节起笔。
 
-## 2. 层级
+## 2. 层级与标题链
 
-| 写法 | 是什么 |
+| 写法 | 语义 |
 |---|---|
-| `#` | 章节 |
-| `##` | 页，交付时的「一屏」 |
-| `###`–`######` | 标题块，按层级出字号；提案用它写页内标题块 |
+| `#` | 章节（叙事推进阶段） |
+| `##` | 页（交付时的「一屏」，同时直接承载当页`单页主张（Page Claim）`） |
+| `###`–`######` | 页内可选标题块（例如 `### 依据与边界`） |
 
-页号由顺序决定，不写进正文；页与页之间不加分隔线。内容块必须写在某个 `##` 页里，直接挂在 `#` 章节下的块会被拒绝。
+页序由标题先后顺序自然决定，正文省略手工页码与页间水平分隔线；所有页内容都组织在对应 `#` 章节的 `##` 页面之下。
 
-## 3. 每页怎么写
-
-一页 = 一句主张 + 两三条支撑。主张用段首标记 `主张：`，支撑用列表项，都写在页内第一个标题块之前：
+## 3. 单页体裁规则
 
 ```md
-## 新品类叫「植物节律液」，卖的是状态切换
+## 新品类叫「植物节律液」，以 150ml 浓缩形态锚定全天状态切换
 
-主张：定义新品类「植物节律液」，以 150ml 浓缩形态锚定「调整状态」。
-
-- 品类核心是调整身心状态，不是售卖单一功能。
-- 150ml 与 15 元对应的是状态切换，不是解渴容量。
-- 三大系列各自替掉一个更差的选择：咖啡、旧式运动饮料、褪黑素。
+- 核心是调整身心状态，而非售卖单一孤立功能。
+- 150ml 口袋浓缩瓶与 15 元定价对应状态切换，舍弃 500ml 解渴逻辑：
+  - 焕活系列：替代日常咖啡与奶茶
+  - 运动系列：替代旧式运动饮料与高糖功能饮
+  - 安眠系列：替代吞服式褪黑素
+- 保留真实草本风味与开盖阻尼仪式，强化「工作 / 运动 / 睡眠」场景切换。
 
 ### 依据与边界
-- 15 元定价是工程报告的成本推算，未做真实价格测试。
+- 15 元零售价与毛利测算源自工程成本推算，尚待真实价格测试验证。
 
 > 思路大纲 P05（2026-11-13）。
 ```
 
-规则：
+核心约定：
 
-- **一句主张**：页内只能有一处段首 `主张：`，且写在支撑之前。
-- **至少一条支撑**：页内至少一个列表项，写在第一个标题块之前。只有一条或超过四条时校验器给警告，不阻断；两三条是写作指引。
-- **页内标题块不算主张与支撑**：`### 依据与边界` 之后的列表项既不算支撑，也不参与条数。用什么标题、分几级由作者定，契约不给它特殊语义。
-- **页末出处**：含事实或数据的页面须在页末连续引用（`> …`）注明依据与来源，封面、过渡与纯观点页是否附出处由作者判断；页中段的引用照常显示、不算出处，出处条数不设限。
-- **保持磁盘纯净**：不手写或插入任何 `<!-- b:... -->` 私有注释锚点；`planners-note` 通过旁路锚定定位批注与建议。
-- **不写页号、不写栏目名**：`消费者分析 / 沟通问题 / 优化建议` 是栏目名；`放一张调研图` 是取材任务。两者都不能替代支撑判断。
+- **`##` 直接承载`单页主张（Page Claim）`**：每页的 `##` 二级标题本身就是一句完整的 Action Title 商业判断。连读全篇所有 `##` 标题，即可独立读通整套 Ghost Deck 论证主干；页内直接进入支撑判断，不再另起重复前缀段落复述同一主张。
+- **灵活组织`支撑判断（Supporting Judgment）`**：在 `##` 之下写出 2–3 条核心论据或推论分支，按信息关系自由选用普通要点、多级嵌套要点或紧凑对比表格（如路线权衡、竞品分极、配方矩阵）。内容聚焦因果论证与业务动作，直接写判断本身，避免用抽象栏目名或配图取材待办替代判断。
+- **按需保留 `### 依据与边界`**：记录样本前提、估算口径、适用限定或待核假设，随 `storyline.md` 原样交接下游 `planners-bypage` 承接。
+- **按页类型标注`页末出处（Trailing Sources）`**：
+  - 含事实、数据、调研结论或外部引用的页面，须在页末以连续 `>` 引用块注明材料名与精确定位（路径 / 页码 / 访谈编号 / 数据口径与日期）；
+  - 封面页、章节过渡页与纯框架/纯观点页只需标题与核心陈述，`页末出处（Trailing Sources）`可选留空。
+- **保持`纯净文档`零私有锚点**：磁盘正文始终是标准 Markdown，不写入 `<!-- b:... -->` 类编辑器私有注释锚点。
 
-## 4. 校验
+## 4. 协作审阅与交接边界
 
-```bash
-node scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md"
-node scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md" --help
-```
-
-校验器通过内置无锚点解析器 `scripts/lib/markdown-outline.mjs` 在单进程内一次完成结构校验（文档头、章节 / 页 / 标题块层级、代码围栏、图片、空页、页末出处）与提案规则校验；同一页同时缺少主张与支撑时一并上报 `page_claim_missing` 与 `page_support_missing`。
-
-退出码：
-
-| 码 | 含义 |
-|---|---|
-| `0` | 合规（可有警告） |
-| `1` | 不合规：至少一个错误 |
-| `2` | 用法或文件错误 |
-
-JSON 回执给出 `checked`（含 `claims` 与 `supports`）：
-
-```json
-{
-  "contract": "planners-doc/2",
-  "valid": false,
-  "errors": [
-    {
-      "code": "page_support_missing",
-      "message": "每页至少一条支撑：用列表项说明主张为什么成立",
-      "line": 92,
-      "page": "章节「三、品类与产品」第 2 页「用工程链把「有效」做成可交付」",
-      "block": "第 1 块（段落）"
-    }
-  ],
-  "warnings": [],
-  "checked": { "doc": "storyline", "chapters": 5, "pages": 10, "claims": 10, "supports": 30 }
-}
-```
-
-提案加的错误码：
-
-| 码 | 什么时候 |
-|---|---|
-| `doc_kind` | 文档头的 `doc` 不是 `storyline`：这套规则只检查主线 |
-| `page_claim_missing` | 页内没有以 `主张：` 开头的段落 |
-| `page_claim_empty` | `主张：` 后面没有内容 |
-| `page_claim_multiple` | 一页出现两处及以上 `主张：` |
-| `page_claim_after_support` | 主张写在支撑之后 |
-| `page_support_missing` | 页内没有列表项支撑 |
-
-提案加的警告（不阻断）：`page_support_single`（只有一条支撑）、`page_supports_many`（超过四条，考虑拆页）、`heading_duplicate`（同作用域内重复标题）。
-
-## 5. 编辑器协作（Planners-note）
-
-```bash
-node "<planners-note>/scripts/planners-note.mjs" open "<Project>/.planners/storyline.md" --session <id> --open
-```
-
-`planners-note` 直接以实时预览打开纯净文档，不往磁盘插入任何私有注释锚点；支持三路合并与版本历史，所有 Agent 改写通过 `replace` / `flag` 行内建议进入旁路审阅队列，由作者点选采纳后落盘。运行时与旁路状态契约见 [Planners Note](https://github.com/thePlannerIvan/planners-note)。
-
-## 6. 它不做什么
-
-- 不评价判断对不对、结构顺序好不好、来源可不可信。
-- 不检查支撑条数是否「好看」：只有一条或很多条都给警告，交给人决定。
-- 不替代编辑器保存后的复验：文件被直接改过之后，先跑校验器再重新打开编辑器。
+- **审阅打磨（`Planners-note`）**：实时预览、大纲拖拽调页序、划词批注与非破坏性行内建议由 `Planners-note` 承接，所有打开与协作规程以 [Planners Note](https://github.com/thePlannerIvan/planners-note) 自身说明为准。
+- **证据纪律（`planners-fact-check`）**：项目级`来源台账（Source Index）`维护、分析箱 `verified_analysis` 导入与盲区继承由 `planners-fact-check` 承接。
+- **下游展开（`planners-bypage`）**：主线经用户明确确认后，将 `storyline.md`、`project-memory.md` 与 `source-index.json` 原样交接给 `planners-bypage`，由其原生阅读并展开逐页完整正文与全面独立事实核查。

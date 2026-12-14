@@ -24,18 +24,20 @@
 
 做商业提案最怕“资料还没消化明白、核心方向还没对齐，AI 就迫不及待开始堆几千字正文、画整套 PPT”。
 
-**Planners Proposal** 专门负责**动笔之前“想清楚、排顺逻辑”这一半**——先把零散材料消化成“每页一句完整主张 + 两三条支撑判断 + 来源出处”的提案主线，再打开实时协作编辑器陪你多轮打磨：
+**Planners Proposal** 专门负责**动笔之前“想清楚、排顺逻辑”这一半**——作为零脚本纯提示词与模板协议，先把零散材料消化成“每页以 `##` 二级标题直载完整`单页主张（Page Claim）`（Action Title）+ 2–3 条灵活组织的`支撑判断（Supporting Judgment）` + 事实页末出处”的提案主线，再打开实时协作编辑器陪你多轮打磨：
 
 ```text
 零散 Brief / 行业报告 / 访谈或定量结论
-  → 1. 读懂材料并建轻量来源台账（分清原始输入资料、核验分析产物、无原件摘要与未读盲区）
-  → 2. 高摩擦策略研讨与叙事编排，锤炼每页主张与逻辑推进链
-  → 3. 在实时协作编辑器中打磨（可拖拽左侧大纲调页序、直接改字、划词批注 + 红绿修订）
-  → 4. 确认主线定稿后，交接下游展开逐页 PPT 完整正文与全面核查
+  → 1. 读懂材料并通过 planners-fact-check 建轻量来源台账（分清原始输入资料、核验分析产物、无原件摘要与未读盲区）
+  → 2. 策略对齐、按需参考方法库并沉淀项目记忆（多路线竞争时高摩擦拆解；方向已明时直入起草）
+  → 3. 起草纯净 storyline.md（## 直载 Action Title 单页主张，自由采用要点 / 嵌套层级 / 对比表格与事实页末 > 出处）
+  → 4. 在 Planners-note 实时协作编辑器中打磨（可拖拽左侧大纲调页序、直接改字、划词批注 + 红绿修订）
+  → 5. 确认主线定稿后，原样交接 planners-bypage 展开逐页 PPT 完整正文与全面核查
 ```
 
 - **绝不静默覆盖你的想法**：所有 AI 改写都在纯净编辑器里以点选式红绿修订呈现，点绿采纳、点红保留，你的主线文件保持 100% 纯净无私有标记。
-- **支持大纲拖拽调页序**：在左侧极简目录直接拖动标题子树重组提案节奏，无需复制粘贴整段文本。
+- **连读二级标题即通整套 Ghost Deck**：每页核心商业判断直接写在 `##` 标题里，免去页内重复复述；在左侧极简目录可直接拖拽标题子树重组提案节奏，无需复制粘贴整段文本。
+- **零脚本纯提示词协议**：本仓不夹带硬编码校验脚本，封面、过渡页、嵌套要点与对比表格自由表达；证据台账与纯净编辑分别交由专业底座兜底。
 
 ---
 
@@ -57,18 +59,17 @@
 **安装提示词（直接发给你的 Agent）**：
 
 ```text
-请帮我安装 planners-proposal Skill 及它的配套工具：使用 npx skills add 依次安装 planners-review-core、planners-note、planners-fact-check、planners-proposal，以及推荐配套的 sparkling、storytelling、slide-copy。
+请帮我安装 planners-proposal Skill 及它的配套工具：使用 npx skills add 依次安装 planners-note、planners-fact-check、planners-proposal，以及推荐配套的 sparkling、storytelling、slide-copy。
 ```
 
 或自己手动在终端运行以下命令（需 Node.js 20+）：
 
 ```bash
-# 必需配套底座
-npx skills add https://github.com/thePlannerIvan/planners-review-core --skill planners-review-core -y
+# 必需配套底座（纯净协作编辑器与来源台账）
 npx skills add https://github.com/thePlannerIvan/planners-note --skill planners-note -y
 npx skills add https://github.com/thePlannerIvan/planners-fact-check --skill planners-fact-check -y
 
-# 本 Skill
+# 本 Skill（零脚本纯提示词与模板协议）
 npx skills add https://github.com/thePlannerIvan/planners-proposal --skill planners-proposal -y
 
 # 推荐配套（策略研讨 / 叙事推进 / 幻灯片标题文案）
@@ -91,49 +92,49 @@ npx skills add https://github.com/thePlannerIvan/slide-copy --skill slide-copy -
 ---
 
 <details>
-<summary>开发者说明：工作区文件、CLI、依赖解析与测试（普通用户可忽略）</summary>
+<summary>开发者说明：工作区产物、协议边界、目录结构与轻量卫生校验（普通用户可忽略）</summary>
 
 ### 活动工作区产物（`<Project>/.planners/`）
 
-- `storyline.md`：唯一提案主线纯净文档（`planners-doc/2` 契约，见 [contracts/storyline.md](contracts/storyline.md)）
-- `project-memory.md`：收敛判断、取舍边界与可选本地方法库引用记录
-- `source-index.json`：轻量来源台账（Source Index，`source-index/3.0.0`，只读兼容 `2.1.0`，含可继承的分析结果 `verified_analysis`，由 `planners-fact-check` 的 `scripts/fact-check.mjs ledger` 写入与校验）
+- `storyline.md`：唯一提案主线`纯净文档`（`planners-doc/2` 契约，见 [contracts/storyline.md](contracts/storyline.md) 与 [templates/storyline.md](templates/storyline.md)）；每页以 `##` 二级标题直接承载完整`单页主张（Page Claim）`（Action Title），其下按信息关系自由组织 2–3 条`支撑判断（Supporting Judgment）`（普通要点、多级层级或对比表格），含限定时附 `### 依据与边界`，事实或数据页末以 `>` 标明`页末出处（Trailing Sources）`
+- `project-memory.md`：收敛判断、受众决策任务、取舍边界与可选本地方法库 `concept_id` 记录
+- `source-index.json`：轻量`来源台账（Source Index）`（含可继承的分析结果 `verified_analysis` 与未读盲区，具体契约版本与写入校验规程以 `planners-fact-check` 自身说明为准）
 
-*(说明：若工作环境装有可选开源方法引擎 [`planners-methods`](https://github.com/thePlannerIvan/planners-methods) 且已绑定知识包，主线收敛前会优先按目录挑读相关方法页并带入避坑红线；未安装或未绑定时自动跳过，不设门禁、不阻断任何主线流程。)*
+*(说明：若工作环境装有可选开源方法引擎 [`planners-methods`](https://github.com/thePlannerIvan/planners-methods) 且已绑定知识包，主线起草前会优先按目录挑读 3–5 篇相关方法页并带入避坑红线；未安装或未绑定时自动跳过，不设门禁、不阻断任何主线流程。)*
 
-### CLI 与依赖解析
+### 零脚本架构与跨 Skill 协作边界
 
-- 模块解析器 `scripts/lib/planners-modules.mjs` 按顺序只读解析 `planners-note`、`planners-review-core` 与 `planners-fact-check`（`$PLANNERS_MODULES_HOME/<name>` → 祖先/分类目录 → `$PLANNERS_MODULES_INSTALL_DIR` / `~/.planners-modules/<name>` → `~/.agents|~/.codex|~/.claude|~/.gemini/config/skills/<name>`；不自动克隆）。
-
-```bash
-# 检查依赖模组是否就位
-node scripts/lib/planners-modules.mjs --check
-
-# 校验主线文档结构与每页「主张 + 支撑」完整性
-node scripts/validate-storyline-doc.mjs "<Project>/.planners/storyline.md"
-```
+- `planners-proposal` 是**零运行时脚本、零包依赖**的纯提示词与模板`领域协议`，不在仓内维护命令行脚本或兄弟模块解析代码。
+- [SKILL.md](SKILL.md) 通过上下文指针按阶段协同各专业底座，不抄录兄弟命令参数或台账契约版本号：
+  - 证据登记、`verified_analysis` 导入、盲区继承与严格校验交由 [`planners-fact-check`](https://github.com/thePlannerIvan/planners-fact-check)；
+  - 纯净 Markdown 实时编辑、大纲拖拽与非破坏性红绿修订交由 [`Planners-note`](https://github.com/thePlannerIvan/planners-note)；
+  - 定稿后的逐页完整正文展开与全面独立核查交由 [`planners-bypage`](https://github.com/thePlannerIvan/planners-bypage)。
 
 ### 目录结构
 
 ```text
 planners-proposal/
-├── SKILL.md
-├── contracts/storyline.md             # storyline.md 结构契约
-├── templates/storyline.md             # 提案主线模板
-├── references/architecture.md         # 职责分工与下游交接边界
-├── scripts/
-│   ├── validate-storyline-doc.mjs     # 主线文档单进程校验器
-│   └── lib/                           # 大纲解析与兄弟模组解析
-└── evals/                             # 单元与共创回归测试
+├── SKILL.md                           # 零脚本纯提示词入口与跨 Skill 上下文指针
+├── GLOSSARY.md                        # 领域词表与规范术语
+├── contracts/storyline.md             # storyline.md v2.0 纯净文档契约
+├── templates/storyline.md             # 提案主线起步模板
+├── agents/openai.yaml                 # Agent 界面展示与默认提示词元数据
+├── docs/                              # 架构决策记录（ADR）与规格说明
+└── evals/
+    ├── evals.json                     # 7 条核心行为评测场景
+    ├── fixtures/labbrand-storyline.md # 5 章 10 页 v2.0 主线完整样例
+    ├── hygiene.test.mjs               # 零外部依赖的 node:test 轻量契约与卫生校验
+    └── runbook.md                     # 行为评测与卫生校验说明
 ```
 
-### 回归测试
+### 轻量卫生校验与行为评测
 
 ```bash
-npm test
-npm run test:unit
-npm run test:storyline
+# 无需安装依赖，直接用 Node 运行契约、模板样例、指针解耦与公开卫生校验
+node --test evals/hygiene.test.mjs
 ```
+
+7 条行为评测场景与校验详情见 [evals/runbook.md](evals/runbook.md) 与 [evals/evals.json](evals/evals.json)。
 
 </details>
 
@@ -156,4 +157,4 @@ npm run test:storyline
 
 ## English Summary
 
-Planners Proposal helps strategists turn scattered briefs and research into a coherent, evidence-grounded storyline before drafting full slides. It validates each slide's core claim and supporting logic, opens an anchor-free collaborative Markdown editor for iterative refinement, and hands off cleanly to Planners Bypage.
+Planners Proposal is a zero-script prompt and template protocol that helps strategists turn scattered briefs and research into a coherent, evidence-grounded storyline before drafting full slides. Each page carries its complete Action-Title claim directly in a `##` heading with flexible supporting judgments, refines iteratively in the anchor-free Planners Note collaborative Markdown editor, and hands off cleanly to Planners Bypage.

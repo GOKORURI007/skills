@@ -19,7 +19,7 @@
 1. Fork 仓库并从 `main`创建分支。
 2. 修改行为所有者，不在多个文件重复补丁。
 3. 同步删除失效说明、脚本、Contract 和测试。
-4. 运行 `npm ci && npm test`。
+4. 运行 `node --test evals/hygiene.test.mjs`。
 5. 在 Pull Request 中说明用户行为变化、验证证据和残余风险。
 
 语义任务优先改进中文任务图景和判断框架；机械任务优先交给脚本。不要用新增字段或 Validator 掩盖任务说明不清。
