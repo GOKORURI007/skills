@@ -1,4 +1,4 @@
-# Planners Proposal
+# <img src="assets/planners-desk.svg" width="32" height="32" alt="" /> Planners Proposal
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-2563eb)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-339933)](https://nodejs.org)
@@ -6,13 +6,13 @@
 
 **拿着零散 Brief 和调研材料，先和 AI 碰撞出站得住脚的策略判断，再在实时协作编辑器里拖拽调页序、直接改字与划词批注打磨提案主线。**
 
-> 作者：阿祖不看 TVC（小红书同名）· [demyth.info](https://demyth.info) · [Lawyif@163.com](mailto:Lawyif@163.com)
+> [Planner’s Desk](https://demyth.info/skills/) · 作者：阿祖不看 TVC（小红书同名）· [demyth.info](https://demyth.info) · [Lawyif@163.com](mailto:Lawyif@163.com)
 
 ---
 
 <p align="center">
   <a href="https://demyth.info/skills/#planners-proposal" title="点击观看 1080p 有声完整产品演示">
-    <img src="https://demyth.info/skills/media/planners-proposal-preview-v1.webp?v=2" alt="Planners Proposal 产品交互演示：与 AI 聊透，定好每一页" width="100%" />
+    <img src="https://demyth.info/skills/media/planners-proposal-preview-v4.webp" alt="Planners Proposal 产品交互演示：与 AI 聊透，定好每一页" width="100%" />
   </a>
 </p>
 

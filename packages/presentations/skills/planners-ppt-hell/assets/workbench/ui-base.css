@@ -8,6 +8,7 @@ header #project { max-width: 30vw; overflow: hidden; text-overflow: ellipsis; wh
 button, input, textarea, select { font-family: inherit; letter-spacing: 0; }
 * { letter-spacing: 0; }
 .review-brand {
+  --spot: var(--wb-brand-seal);
   display: inline-flex;
   align-items: center;
   gap: 0;

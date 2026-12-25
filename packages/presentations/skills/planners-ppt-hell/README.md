@@ -1,4 +1,4 @@
-# Planners Board
+# <img src="assets/planners-board.svg" width="32" height="32" alt="" /> Planners Board
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-2563eb)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-339933)](https://nodejs.org)
@@ -6,7 +6,7 @@
 
 **把商业构想或逐页提案文案，变成浏览器里直接可点选、拖拽改字、一键换肤的矢量视觉画布——无论是单页架构图、信息图还是整套商业提案 Deck，都能在工作台实时看图共创，需要外发时再导出可编辑 PPTX 或矢量 PDF。**
 
-> 作者：阿祖不看 TVC（小红书同名）· [demyth.info](https://demyth.info) · [Lawyif@163.com](mailto:Lawyif@163.com)
+> [Planner’s Desk](https://demyth.info/skills/) · 作者：阿祖不看 TVC（小红书同名）· [demyth.info](https://demyth.info) · [Lawyif@163.com](mailto:Lawyif@163.com)
 
 > **面向单页商业图与多页提案的通用商业视觉画布**：集可控 SVG 唯一真源画布、可换肤图表/架构图插槽、浏览器实时工作台与可编辑 PPTX / 矢量 PDF 导出于一体。
 
@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://demyth.info/skills/#planners-board" title="点击观看 1080p 有声完整产品演示">
-    <img src="https://demyth.info/skills/media/planners-board-preview-v1.webp?v=2" alt="Planners Board 产品交互演示：AI 时代的 PPT 工作台，大改交 AI，微调自己来" width="100%" />
+    <img src="https://demyth.info/skills/media/planners-board-preview-v4.webp" alt="Planners Board 产品交互演示：AI 时代的 PPT 工作台，大改交 AI，微调自己来" width="100%" />
   </a>
 </p>
 

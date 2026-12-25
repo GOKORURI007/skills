@@ -545,7 +545,13 @@ class WorkbenchChromiumParityTests(unittest.TestCase):
             # Verify inline SVG brand mark & that explicit light mode overrides OS dark preference
             page.emulate_media(color_scheme="dark")
             page.evaluate("() => { document.body.removeAttribute('data-ds-dark-theme'); document.body.setAttribute('data-ds-light-theme', ''); }")
-            self.assertEqual(page.locator("header svg.review-brand-mark").count(), 1)
+            marks = page.evaluate("""async () => {
+                const icon = document.querySelector('link[rel="icon"]');
+                const svg = new DOMParser().parseFromString(await (await fetch(icon.href)).text(), 'image/svg+xml');
+                return [document.querySelector('header svg.review-brand-mark'), svg.documentElement].map(mark =>
+                    [mark.getAttribute('viewBox'), mark.querySelector('circle')?.getAttribute('r')]);
+            }""")
+            self.assertEqual(marks, [["0 0 24 24", "3.15"]] * 2)
             self.assertFalse(page.evaluate("() => document.body.hasAttribute('data-ds-dark-theme')"))
             self.assertEqual(page.evaluate("() => getComputedStyle(document.body).backgroundColor"), "rgb(246, 246, 247)")
             page.evaluate("() => { document.body.removeAttribute('data-ds-light-theme'); document.body.setAttribute('data-ds-dark-theme', ''); }")
